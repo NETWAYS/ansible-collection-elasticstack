@@ -33,6 +33,7 @@ elasticsearch_cert_validity_period: 1095
 elasticsearch_cert_expiration_buffer: 30
 elasticsearch_cert_will_expire_soon: false
 elasticsearch_ssl_verification_mode: full
+elasticsearch_rolling_restart_enable: true
 
 # use this only for non-prod environments and at your own risk!
 elasticsearch_unsafe_upgrade_restart: false

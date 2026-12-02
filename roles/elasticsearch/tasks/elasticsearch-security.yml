@@ -388,6 +388,13 @@
   ansible.builtin.include_tasks: wait_for_instance.yml
   loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
 
+# Before the handlers below, the restart node by node calls the API
+- name: Setting elasticsearch_http_protocol
+  ansible.builtin.set_fact:
+    elasticsearch_http_protocol: "https"
+  when: elasticsearch_http_security
+  tags: always
+
 - name: Restart if Elasticsearch was already running
   when:
     - not elasticsearch_freshstart.changed | bool
@@ -413,12 +420,6 @@
     path: "{{ elasticstack_initial_passwords }}"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   register: elasticsearch_passwords_file
-
-- name: Setting elasticsearch_http_protocol
-  ansible.builtin.set_fact:
-    elasticsearch_http_protocol: "https"
-  when: elasticsearch_http_security
-  tags: always
 
 - name: Check for API with bootstrap password
   ansible.builtin.uri:

@@ -1,2 +1,8 @@
 ---
 # vars file for elasticsearch
+
+# Restart the nodes one by one (handlers/main.yml). A single node has no other nodes that keep
+# the cluster up, it restarts directly.
+_elasticsearch_rolling_restart: >-
+  {{ elasticsearch_rolling_restart_enable | bool
+  and groups[elasticstack_elasticsearch_group_name] | length > 1 }}

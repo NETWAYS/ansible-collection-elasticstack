@@ -4,13 +4,16 @@
   ansible.builtin.stat:
     path: "/etc/kibana/certs/{{ ansible_hostname }}-kibana.p12"
   register: kibana_cert_exists
+  when: _kibana_tls_generated | bool
 
 - name: Get the kibana certificate expiration date
   cert_info:
     path: "/etc/kibana/certs/{{ ansible_hostname }}-kibana.p12"
     passphrase: "{{ kibana_tls_key_passphrase | default(omit, true) }}"
   register: kibana_cert_expiration_date
-  when: kibana_cert_exists.stat.exists | bool
+  when:
+    - _kibana_tls_generated | bool
+    - kibana_cert_exists.stat.exists | bool
 
 - name: Set the kibana certificate expiration date in days
   ansible.builtin.set_fact:
@@ -64,7 +67,9 @@
       when: kibana_move_cert_directory.changed
 
 - name: Backup kibana certs on elasticstack_ca_host then remove
-  when: "'renew_kibana_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or kibana_cert_will_expire_soon | bool"
+  when:
+    - _kibana_tls_generated | bool
+    - "'renew_kibana_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or kibana_cert_will_expire_soon | bool"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   tags:
     - renew_ca
@@ -97,7 +102,9 @@
   # The file lies in the temporary directory of the user who runs Ansible, so these tasks run as
   # that user and not as root through the become of the play.
   become: false
-  when: "'renew_kibana_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or kibana_cert_will_expire_soon | bool"
+  when:
+    - _kibana_tls_generated | bool
+    - "'renew_kibana_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or kibana_cert_will_expire_soon | bool"
   tags:
     - renew_ca
     - renew_kibana_cert
@@ -203,6 +210,7 @@
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-kibana.p12"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   no_log: "{{ elasticstack_no_log }}"
+  when: _kibana_tls_generated | bool
   tags:
     - certificates
     - renew_ca
@@ -214,6 +222,7 @@
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-kibana.p12"
     flat: yes
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  when: _kibana_tls_generated | bool
   tags:
     - certificates
     - renew_ca
@@ -228,6 +237,7 @@
     mode: 0640
   notify:
     - Restart Kibana
+  when: _kibana_tls_generated | bool
   tags:
     - certificates
     - renew_ca

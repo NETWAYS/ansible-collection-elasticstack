@@ -1,0 +1,9 @@
+minor_changes:
+  - The kibana role creates, checks and renews ``<host>-kibana.p12`` only when Kibana uses it, that is
+    with ``kibana_tls`` and without ``kibana_tls_cert`` and ``kibana_tls_key``. A p12 from an earlier
+    run stays in place.
+
+bugfixes:
+  - The kibana role stops the run when Kibana does not open its port. When Kibana runs but is not
+    ready, because it waits for Elasticsearch or for the migration of its saved objects, the role
+    shows a warning and the run goes on. Before, both only printed debug output.

@@ -1,0 +1,152 @@
+---
+# Restarts this node while the other nodes keep the cluster up. elasticsearch-rolling-upgrade.yml
+# sets _elasticsearch_rolling_upgrade to update the package while the node is stopped.
+
+# Usually we should not need this step. It's only there to recover from broken plays
+# Without this step the cluster would never recover and the play would always fail
+- name: Enable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: response
+  # next line is boolean not string, so no quotes around true
+  # use python truthiness
+  until: "response.json.acknowledged == true"
+  retries: 5
+  delay: 30
+
+# this step is key!!!  Don't restart more nodes
+# until all shards have completed recovery
+- name: Wait for cluster health to return to green
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    method: GET
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: response
+  until: "response.json.status == 'green'"
+  retries: 50
+  delay: 30
+
+# Disabling shard allocation right after enabling it seems redundant. Please see above for details.
+# primaries instead of none: indices created while the node is down still get their primary shards.
+- name: Disable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": "primaries" }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+
+- name: Stop non essential indexing to speed up shard recovery
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_flush"
+    method: POST
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  failed_when: false
+
+- name: Shutdown elasticsearch service
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: yes
+    state: stopped
+  when:
+    - not elasticsearch_unsafe_upgrade_restart | bool
+
+- name: Update Elasticsearch - rpm with managed repositories
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+    enablerepo:
+      - 'elastic-{% if elasticstack_variant == "oss" %}oss-{% endif %}{{ elasticstack_release }}.x'
+  when:
+    - _elasticsearch_rolling_upgrade | default(false) | bool
+    - ansible_os_family == "RedHat"
+    - elasticstack_full_stack | bool
+
+- name: Update Elasticsearch - deb or unmanaged repositories rpm
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+  when:
+    - _elasticsearch_rolling_upgrade | default(false) | bool
+    - ansible_os_family == "Debian" or
+      not elasticstack_full_stack | bool
+
+- name: Start elasticsearch
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  when:
+    - not elasticsearch_unsafe_upgrade_restart | bool
+
+- name: Restart elasticsearch (fast, for non-prod)
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: yes
+    state: restarted
+    daemon_reload: yes
+  when:
+    - elasticsearch_unsafe_upgrade_restart | bool
+
+- name: Wait for elasticsearch node to come back up if it was stopped
+  ansible.builtin.wait_for:
+    host: "{{ elasticsearch_api_host }}"
+    port: "{{ elasticstack_elasticsearch_http_port }}"
+    delay: 30
+
+- name: Confirm the node joins the cluster # noqa: risky-shell-pipe
+  ansible.builtin.shell: >
+    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+    curl
+    -k
+    -u elastic:{{ __elasticstack_password }}
+    -s
+    -m 2
+    '{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name'
+    | grep
+    -E
+    '^{{ elasticsearch_nodename }}$'
+  register: result
+  until: result.rc == 0
+  retries: 200
+  delay: 3
+  changed_when: false
+
+- name: Enable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: response
+  # next line is boolean not string, so no quotes around true
+  # use python truthiness
+  until: "response.json.acknowledged == true"
+  retries: 5
+  delay: 30
+
+- name: Wait for cluster health to return to yellow or green
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    method: GET
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: response
+  until: "response.json.status == 'yellow' or response.json.status == 'green'"
+  retries: 5
+  delay: 30

@@ -31,6 +31,8 @@
     - name: Fetch passwords if passwords are initialized
       ansible.builtin.import_tasks: elasticstack-passwords.yml
       when: elasticstack_full_stack | bool
+      # The restart of Elasticsearch node by node needs the password, also with --tags
+      tags: always
 
     - name: Set elasticstack_globals_set for other roles to skip this role
       ansible.builtin.set_fact:

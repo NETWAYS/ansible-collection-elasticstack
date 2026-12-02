@@ -183,22 +183,34 @@
       delay: 5
       changed_when: false
   rescue:
-    - name: Show why the Kibana readiness check failed
-      ansible.builtin.debug:
-        msg: >-
-          Kibana readiness failed.
-          API check: status={{ kibana_api.status | default('n/a') }},
-          msg={{ kibana_api.msg | default('n/a') }}.
-          Port opened after {{ kibana_wait.elapsed | default('n/a') }}s.
     - name: Show Kibana warnings and errors
       ansible.builtin.command:
         cmd: journalctl -u kibana -n 100 -p warning
       register: kibana_logs
       changed_when: false
+      # A missing journal must not end the rescue before the checks below
+      failed_when: false
       no_log: true
     - name: Output Kibana warnings and errors
       ansible.builtin.debug:
         var: kibana_logs.stdout
+    - name: Stop because Kibana did not start
+      ansible.builtin.fail:
+        msg: >-
+          Kibana did not open port {{ elasticstack_kibana_port }} within {{ kibana_wait.elapsed }}
+          seconds. The output above shows the last warnings and errors of Kibana.
+      when: kibana_wait is failed
+    # Kibana runs and answers 503 until Elasticsearch is reachable and its saved objects are
+    # migrated, which can take several minutes after an upgrade. Tasks that need a ready Kibana,
+    # like the dashboard setup of the Beats, fail on their own until then. The failing task only
+    # shows the warning in red, ignore_errors lets the run go on.
+    - name: Warn that Kibana is not ready yet # noqa: ignore-errors
+      ansible.builtin.fail:
+        msg: >-
+          Kibana runs but is not ready yet ({{ kibana_api.msg | default('n/a') }}). It waits for
+          Elasticsearch or for the migration of its saved objects. The run goes on.
+      ignore_errors: true
+      when: kibana_wait is not failed
 
 # Free up some space to let elsticsearch allocate replica in GitHub Action
 - name: Remove cache

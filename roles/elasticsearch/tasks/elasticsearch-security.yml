@@ -388,7 +388,7 @@
   ansible.builtin.include_tasks: wait_for_instance.yml
   loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
 
-# Before the handlers below, the restart node by node calls the API
+# Needed by the handlers below, the restart node by node calls the API
 - name: Setting elasticsearch_http_protocol
   ansible.builtin.set_fact:
     elasticsearch_http_protocol: "https"
@@ -514,6 +514,38 @@
       no_log: "{{ elasticstack_no_log }}"
       when:
         - elasticstack_password.stdout is defined
+
+# A failed restart node by node can leave the shard allocation at primaries, then the cluster never
+# gets green. Handlers ignore always sections, so the next run enables it again here. Any other
+# value was set by hand and stays.
+- name: Read the shard allocation setting
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings?flat_settings=true"
+    user: elastic
+    password: "{{ elasticstack_password.stdout }}"
+    validate_certs: false
+  register: __elasticsearch_cluster_settings
+  changed_when: false
+  no_log: "{{ elasticstack_no_log }}"
+  when:
+    - elasticsearch_passwords_file.stat.exists | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
+
+- name: Enable the shard allocation a failed restart left at primaries
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
+    body_format: json
+    user: elastic
+    password: "{{ elasticstack_password.stdout }}"
+    validate_certs: false
+  changed_when: true
+  no_log: "{{ elasticstack_no_log }}"
+  when:
+    - elasticsearch_passwords_file.stat.exists | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
+    - __elasticsearch_cluster_settings.json.persistent['cluster.routing.allocation.enable'] | default('') == 'primaries'
 
 # We need this check twice. One to wait for the API to be actually available. And a second time to
 # check the actual return code. Should not cause a huge delay.

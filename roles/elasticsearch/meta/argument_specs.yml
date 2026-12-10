@@ -187,18 +187,11 @@ argument_specs:
           Before each node the role waits up to 25 minutes for a green cluster
           and allows only primary shards to be allocated, afterwards it waits
           until the node is back in the cluster. A single node restarts directly.
-          With false all nodes restart at the same time. Changes the nodes cannot
-          take one after the other need this, for example a new
+          Without security, and in the run that turns it on, all nodes restart at
+          the same time. With false all nodes restart at the same time. Changes
+          the nodes cannot take one after the other need this, for example a new
           elasticsearch_clustername, because a node only joins nodes with the
           same cluster name.
-
-      elasticsearch_unsafe_upgrade_restart:
-        type: bool
-        default: false
-        description: >-
-          During upgrades, update the package first and then restart the service,
-          instead of stopping it, upgrading and starting again. Only for
-          non-production clusters, use at your own risk.
 
       # ----- Security & X-Pack -----
       elasticsearch_security:

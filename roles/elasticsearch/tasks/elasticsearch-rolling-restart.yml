@@ -1,9 +1,7 @@
 ---
-# Restarts this node while the other nodes keep the cluster up. elasticsearch-rolling-upgrade.yml
-# sets _elasticsearch_rolling_upgrade to update the package while the node is stopped.
-
-# Usually we should not need this step. It's only there to recover from broken plays
-# Without this step the cluster would never recover and the play would always fail
+# The allocation setting is persistent. A run that failed before the allocation was enabled again
+# at the end of this file left it at primaries: no replica gets allocated, the cluster stays yellow
+# and the next task fails in every later restart. Keep this task first.
 - name: Enable shard allocation for the cluster
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
@@ -13,15 +11,13 @@
     user: elastic
     password: "{{ __elasticstack_password }}"
     validate_certs: no
-  register: response
-  # next line is boolean not string, so no quotes around true
-  # use python truthiness
-  until: "response.json.acknowledged == true"
+  register: __elasticsearch_allocation
+  until: "__elasticsearch_allocation.json.acknowledged == true"
   retries: 5
   delay: 30
 
-# this step is key!!!  Don't restart more nodes
-# until all shards have completed recovery
+# A node goes down only after the previous one has fully recovered, otherwise a shard can lose
+# its last active copy
 - name: Wait for cluster health to return to green
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
@@ -29,13 +25,13 @@
     user: elastic
     password: "{{ __elasticstack_password }}"
     validate_certs: no
-  register: response
-  until: "response.json.status == 'green'"
+  register: __elasticsearch_health
+  until: "__elasticsearch_health.json.status == 'green'"
   retries: 50
   delay: 30
 
-# Disabling shard allocation right after enabling it seems redundant. Please see above for details.
-# primaries instead of none: indices created while the node is down still get their primary shards.
+# Otherwise the cluster copies the replicas of the stopped node to other nodes after one minute,
+# useless I/O because the node comes back. Primaries stay allowed, so new indices still work.
 - name: Disable shard allocation for the cluster
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
@@ -46,7 +42,9 @@
     password: "{{ __elasticstack_password }}"
     validate_certs: no
 
-- name: Stop non essential indexing to speed up shard recovery
+# Flushed shards recover faster after the start. Only an optimization, so a failure does not
+# stop the run.
+- name: Flush the indices to speed up the shard recovery
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_flush"
     method: POST
@@ -55,14 +53,15 @@
     validate_certs: no
   failed_when: false
 
+# Stop and start instead of a restart: during an upgrade the package is installed on the stopped
+# node, like in the Elastic upgrade guide
 - name: Shutdown elasticsearch service
   ansible.builtin.service:
     name: elasticsearch
     enabled: yes
     state: stopped
-  when:
-    - not elasticsearch_unsafe_upgrade_restart | bool
 
+# Only during an upgrade, see elasticsearch-rolling-upgrade.yml
 - name: Update Elasticsearch - rpm with managed repositories
   ansible.builtin.package:
     name: "{{ elasticsearch_package }}"
@@ -81,30 +80,22 @@
     - ansible_os_family == "Debian" or
       not elasticstack_full_stack | bool
 
+# daemon_reload reads a changed systemd unit, for example from a package update
 - name: Start elasticsearch
   ansible.builtin.service:
     name: elasticsearch
     enabled: yes
     state: started
     daemon_reload: yes
-  when:
-    - not elasticsearch_unsafe_upgrade_restart | bool
 
-- name: Restart elasticsearch (fast, for non-prod)
-  ansible.builtin.service:
-    name: elasticsearch
-    enabled: yes
-    state: restarted
-    daemon_reload: yes
-  when:
-    - elasticsearch_unsafe_upgrade_restart | bool
-
+# The API calls below go to this node
 - name: Wait for elasticsearch node to come back up if it was stopped
   ansible.builtin.wait_for:
     host: "{{ elasticsearch_api_host }}"
     port: "{{ elasticstack_elasticsearch_http_port }}"
     delay: 30
 
+# Enable the allocation only when the node is back, otherwise its replicas get copied elsewhere
 - name: Confirm the node joins the cluster # noqa: risky-shell-pipe
   ansible.builtin.shell: >
     if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
@@ -117,12 +108,13 @@
     | grep
     -E
     '^{{ elasticsearch_nodename }}$'
-  register: result
-  until: result.rc == 0
+  register: __elasticsearch_node_joined
+  until: __elasticsearch_node_joined.rc == 0
   retries: 200
   delay: 3
   changed_when: false
 
+# The node is back, the cluster can allocate its replicas again
 - name: Enable shard allocation for the cluster
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
@@ -132,13 +124,12 @@
     user: elastic
     password: "{{ __elasticstack_password }}"
     validate_certs: no
-  register: response
-  # next line is boolean not string, so no quotes around true
-  # use python truthiness
-  until: "response.json.acknowledged == true"
+  register: __elasticsearch_allocation
+  until: "__elasticsearch_allocation.json.acknowledged == true"
   retries: 5
   delay: 30
 
+# Yellow is enough here, the next node waits for green before it goes down
 - name: Wait for cluster health to return to yellow or green
   ansible.builtin.uri:
     url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
@@ -146,7 +137,7 @@
     user: elastic
     password: "{{ __elasticstack_password }}"
     validate_certs: no
-  register: response
-  until: "response.json.status == 'yellow' or response.json.status == 'green'"
+  register: __elasticsearch_health
+  until: "__elasticsearch_health.json.status == 'yellow' or __elasticsearch_health.json.status == 'green'"
   retries: 5
   delay: 30

@@ -1,10 +1,10 @@
 ---
 # handlers file for elasticsearch
 
-# Both handlers run on "Restart Elasticsearch". _elasticsearch_rolling_restart in vars/main.yml
-# decides which one restarts the nodes.
+# Both handlers listen to "Restart Elasticsearch", _elasticsearch_rolling_restart decides which
+# one restarts the nodes
 - name: Restart Elasticsearch node by node
-  # One include per node, Ansible runs them one after the other
+  # One include per node, so the nodes restart one after the other
   ansible.builtin.include_tasks: elasticsearch-rolling-restart.yml
   loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:

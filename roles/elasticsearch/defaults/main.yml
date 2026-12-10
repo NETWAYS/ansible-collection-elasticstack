@@ -35,9 +35,6 @@ elasticsearch_cert_will_expire_soon: false
 elasticsearch_ssl_verification_mode: full
 elasticsearch_rolling_restart_enable: true
 
-# use this only for non-prod environments and at your own risk!
-elasticsearch_unsafe_upgrade_restart: false
-
 # only used internally
 elasticsearch_freshstart:
   changed: false

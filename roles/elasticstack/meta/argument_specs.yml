@@ -175,7 +175,7 @@ argument_specs:
           elasticsearch-certutil, which ships with the elasticsearch package.
           Defaults to the first host in the elasticsearch group; override it
           only to pin the CA and the initial_passwords file to a specific
-          Elasticsearch node. Only used when elasticstack_full_stack is true.
+          Elasticsearch node.
 
       elasticstack_ca_dir:
         type: str

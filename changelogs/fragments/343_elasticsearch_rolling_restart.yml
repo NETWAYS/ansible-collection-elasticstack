@@ -3,6 +3,8 @@ breaking_changes:
     A cluster that does not get green, for example because an index has more replicas than the
     other nodes can hold, stops the run after 25 minutes. Set
     ``elasticsearch_rolling_restart_enable`` to ``false`` to restart all nodes at once as before.
+  - The variable ``elasticsearch_unsafe_upgrade_restart`` is removed. The rolling upgrade always
+    stops a node before it updates the package.
 
 minor_changes:
   - The ``elasticsearch`` role takes ``elasticsearch_rolling_restart_enable`` (default ``true``).
@@ -14,8 +16,16 @@ bugfixes:
     configuration, certificates or JVM options, so the cluster was down until they were back. It
     now restarts one node after the other like the rolling upgrade and waits until each node is
     back in the cluster, also with ``--tags renew_es_cert`` and ``--tags renew_ca``. A single node
-    restarts directly
+    restarts directly. Without security, and in the run that turns it on, all nodes still restart
+    at the same time
     (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/343).
   - While a node is down during a rolling upgrade, the cluster still allocates primary shards
     (``cluster.routing.allocation.enable`` is ``primaries`` instead of ``none``), so indices
     created in that time get their primary shards.
+  - A restart or upgrade node by node that failed while the node was down left the shard
+    allocation restricted, so the cluster did not get green and later runs stopped at the cluster
+    health check. The next run enables the allocation again if it is still at ``primaries``.
+  - With ``elasticstack_full_stack`` set to ``false`` a raised ``elasticstack_version`` did not
+    update Elasticsearch and the run still succeeded, because only a full stack read the password
+    of the ``elastic`` user that the rolling upgrade needs. Elasticsearch nodes now read it also
+    without a full stack.

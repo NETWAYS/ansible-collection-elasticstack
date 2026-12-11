@@ -5,6 +5,10 @@ breaking_changes:
     ``elasticsearch_rolling_restart_enable`` to ``false`` to restart all nodes at once as before.
   - The variable ``elasticsearch_unsafe_upgrade_restart`` is removed. The rolling upgrade always
     stops a node before it updates the package.
+  - With ``elasticstack_full_stack`` set to ``false`` the ``elasticsearch`` role now upgrades
+    Elasticsearch when ``elasticstack_version`` is higher than the installed version. Before, it
+    skipped the upgrade without an error. Check ``elasticstack_version`` before the first run. An
+    upgrade cannot be undone.
 
 minor_changes:
   - The ``elasticsearch`` role takes ``elasticsearch_rolling_restart_enable`` (default ``true``).
@@ -25,7 +29,10 @@ bugfixes:
   - A restart or upgrade node by node that failed while the node was down left the shard
     allocation restricted, so the cluster did not get green and later runs stopped at the cluster
     health check. The next run enables the allocation again if it is still at ``primaries``.
-  - With ``elasticstack_full_stack`` set to ``false`` a raised ``elasticstack_version`` did not
-    update Elasticsearch and the run still succeeded, because only a full stack read the password
-    of the ``elastic`` user that the rolling upgrade needs. Elasticsearch nodes now read it also
-    without a full stack.
+  - The rolling upgrade of the ``elasticsearch`` role did not update the elected master last. With
+    one or two master-eligible nodes the elected master has the only vote. Updated first, it
+    elected itself alone and the nodes with the old version could not join the cluster. The run
+    then stopped at the first API call of the next node, before that node got the new version.
+    The elected master is now updated last. A node that does not answer during the rolling restart or
+    upgrade is asked again instead of stopping the run with
+    ``object of type 'dict' has no attribute 'json'``.

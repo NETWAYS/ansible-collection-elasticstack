@@ -126,15 +126,38 @@
       }}
   tags: always
 
+# The elected master goes last. The Elastic upgrade guide puts the master-eligible nodes last.
+# A node can join only if its version is not lower than the lowest version of the nodes already in
+# the cluster. With one or two master-eligible nodes the elected master holds the only vote.
+# Upgraded first, it forms the cluster alone and the other nodes cannot join until their own
+# upgrade. That upgrade starts with API calls to elasticsearch_api_host (by default the node
+# itself). Without a master they fail and the run stops.
+- name: Read the elected master before an upgrade
+  ansible.builtin.uri:
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/master?h=node"
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: false
+    return_content: true
+  register: __elasticsearch_master
+  # No answer, for example from a stopped node, means not the master
+  failed_when: false
+  when: _elasticsearch_upgrade_pending | bool
+
 - name: Update Elasticsearch if needed
   ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
   with_items: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:
     - "hostvars[item].inventory_hostname == inventory_hostname"
-    - elasticstack_version is defined
-    - ansible_facts.packages['elasticsearch'][0].version is defined
-    - __elasticstack_password is defined
-    - elasticstack_version is version( ansible_facts.packages['elasticsearch'][0].version, '>')
+    - _elasticsearch_upgrade_pending | bool
+    - __elasticsearch_master.content | default('') | trim != elasticsearch_nodename
+
+# A task of its own, the loop above does not run the nodes in the order of its items
+- name: Update the elected master
+  ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - __elasticsearch_master.content | default('') | trim == elasticsearch_nodename
 
 - name: Install Elasticsearch - rpm - full stack
   ansible.builtin.package:

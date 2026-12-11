@@ -8,3 +8,10 @@ _elasticsearch_rolling_restart: >-
   {{ elasticsearch_rolling_restart_enable | bool
   and groups[elasticstack_elasticsearch_group_name] | length > 1
   and __elasticstack_password is defined }}
+
+# The installed Elasticsearch is older than elasticstack_version
+_elasticsearch_upgrade_pending: >-
+  {{ elasticstack_version is defined
+  and ansible_facts.packages['elasticsearch'][0].version is defined
+  and __elasticstack_password is defined
+  and elasticstack_version is version(ansible_facts.packages['elasticsearch'][0].version, '>') }}

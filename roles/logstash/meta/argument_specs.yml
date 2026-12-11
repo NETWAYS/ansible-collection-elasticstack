@@ -101,13 +101,6 @@ argument_specs:
         type: bool
         description: Force Logstash to exit during shutdown even if there are in-flight events. Unset by default.
 
-      logstash_legacy_monitoring:
-        type: bool
-        default: true
-        description: >-
-          Enable legacy X-Pack monitoring. Ignored unless elasticstack_full_stack
-          is set and only effective on Elastic Stack releases lower than 8.
-
       # ----- Pipelines -----
       logstash_manage_pipelines:
         type: bool

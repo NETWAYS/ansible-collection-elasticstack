@@ -2,8 +2,8 @@
 # vars file for elasticsearch
 
 # A single node restarts directly, there are no other nodes that keep the cluster up. Without the
-# elastic password all nodes restart at once: security is off, or this run turns it on, which
-# needs a full cluster restart (nodes with transport TLS do not talk to nodes without).
+# elastic password all nodes restart at once: this run turns security on, which needs a full
+# cluster restart (nodes with transport TLS do not talk to nodes without).
 _elasticsearch_rolling_restart: >-
   {{ elasticsearch_rolling_restart_enable | bool
   and groups[elasticstack_elasticsearch_group_name] | length > 1

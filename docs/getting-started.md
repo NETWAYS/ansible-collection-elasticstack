@@ -18,7 +18,7 @@ Redis has to be running for the default setup, because the default Logstash pipe
 
 The default Beats configuration collects file system logs written by `rsyslog`, which is why the example playbook installs it. Without syslog you will not receive any messages with the default configuration. If you do not want that, change the configuration of the beats role.
 
-`elasticstack_variant: oss` is not available for the whole stack on every release. OSS Elasticsearch and Kibana exist only up to Elastic Stack `7`, while OSS Logstash and Beats are available on later releases too.
+OSS packages exist only for Logstash and the Beats. The `elasticsearch` and `kibana` roles stop with `elasticstack_variant: oss`. Set it for the Logstash and Beats hosts in your inventory, for example in their `group_vars`. The `repos` role then adds the OSS repository on these hosts instead of the Elastic one, and the `logstash` and `beats` roles install their packages from it.
 
 ## Variables
 
@@ -41,7 +41,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     #  elasticstack_release: 8
   roles:
     - repos
@@ -52,7 +51,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticsearch_jna_workaround: true
     #  elasticstack_release: 8
   roles:
@@ -64,7 +62,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   roles:
@@ -77,7 +74,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     #  elasticstack_release: 8
   roles:
     - kibana
@@ -88,7 +84,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   pre_tasks:

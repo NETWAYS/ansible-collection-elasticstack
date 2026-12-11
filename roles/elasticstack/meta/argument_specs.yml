@@ -24,8 +24,8 @@ argument_specs:
         type: int
         default: 8
         description: >-
-          Major Elastic Stack release to install and configure (e.g. 7 or 8).
-          Drives the package repository and release-dependent behaviour.
+          Major Elastic Stack release whose package repository the roles use, for
+          example 8. The roles stop with a release before 8.
 
       elasticstack_variant:
         type: str
@@ -34,10 +34,10 @@ argument_specs:
           - elastic
           - oss
         description: >-
-          Distribution to install. "elastic" (the default) includes X-Pack; "oss"
-          is the Apache-licensed build without X-Pack. OSS Elasticsearch and
-          Kibana exist only up to release 7, while OSS Logstash and Beats are
-          available on later releases too.
+          Package variant. "elastic" (the default) installs the Elastic-licensed
+          packages. "oss" installs the Apache-licensed packages, which exist only
+          for Logstash and the Beats: the repos role adds the OSS repository
+          instead of the Elastic one, and the elasticsearch and kibana roles stop.
 
       elasticstack_version:
         type: str

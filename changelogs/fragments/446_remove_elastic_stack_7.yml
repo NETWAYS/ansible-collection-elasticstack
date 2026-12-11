@@ -1,0 +1,11 @@
+breaking_changes:
+  - The collection no longer supports Elastic Stack 7. Every role stops when
+    ``elasticstack_release`` is lower than 8
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/446).
+  - The variable ``elasticsearch_security`` is removed. Elasticsearch always runs with security.
+    With ``false`` the role already stopped on release 8.
+  - The variables ``elasticsearch_disable_systemcallfilterchecks``,
+    ``elasticsearch_monitoring_enabled`` and ``logstash_legacy_monitoring`` are removed. They only
+    had an effect on Elastic Stack 7.
+  - The variables ``beats_filebeat_docker`` and ``beats_filebeat_docker_ids`` are removed. They
+    added the ``docker`` input, which Filebeat 8 does not have. Filebeat 8 exits at start with it.

@@ -18,7 +18,7 @@ Redis has to be running for the default setup, because the default Logstash pipe
 
 The default Beats configuration collects file system logs written by `rsyslog`, which is why the example playbook installs it. Without syslog you will not receive any messages with the default configuration. If you do not want that, change the configuration of the beats role.
 
-`elasticstack_variant: oss` is not available for the whole stack on every release. OSS Elasticsearch and Kibana exist only up to Elastic Stack `7`, while OSS Logstash and Beats are available on later releases too.
+OSS packages exist only for Logstash and the Beats. The `elasticsearch` and `kibana` roles stop with `elasticstack_variant: oss`. On hosts with `oss` the `repos` role adds the OSS repository instead of the Elastic one, and the `logstash` and `beats` roles install their packages from it.
 
 ## Variables
 
@@ -41,7 +41,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     #  elasticstack_release: 8
   roles:
     - repos
@@ -52,7 +51,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticsearch_jna_workaround: true
     #  elasticstack_release: 8
   roles:
@@ -64,7 +62,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   roles:
@@ -77,7 +74,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     #  elasticstack_release: 8
   roles:
     - kibana
@@ -88,7 +84,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_variant: elastic # oss
     elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   pre_tasks:
@@ -110,7 +105,7 @@ The `collections` entry only makes the short role names resolvable. It is per pl
 
 Passwords for the built-in users are generated on the CA host during the first run. They are printed while they are generated and stored in the file that `elasticstack_initial_passwords` points to, by default `/usr/share/elasticsearch/initial_passwords`.
 
-Security is on by default and controlled by `elasticstack_security`. A related but much narrower switch is `elasticstack_override_beats_tls`: it only stops TLS between Beats and Logstash from being enabled automatically, and skips the Beats certificate generation. It does not turn off security anywhere else.
+Elasticsearch always runs with security. In a full stack, `elasticstack_security` (default `true`) also connects Logstash and the Beats with TLS and credentials. `elasticstack_override_beats_tls: true` turns this off for the Beats: Logstash takes their connections without TLS, the collection creates no Beats certificates, and the Beats reach Elasticsearch over http and Kibana without credentials. Elasticsearch keeps its security, so the Beats can then only send to Logstash.
 
 ## Seeing what the tasks do
 

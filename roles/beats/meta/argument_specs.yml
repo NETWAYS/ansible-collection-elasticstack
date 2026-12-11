@@ -166,7 +166,7 @@ argument_specs:
       beats_filebeat_journald:
         type: bool
         default: false
-        description: Collect logs from journald. Available since Filebeat 7.16.
+        description: Collect logs from journald.
 
       beats_filebeat_journald_inputs:
         type: dict
@@ -176,16 +176,6 @@ argument_specs:
         description: >-
           Journald inputs, keyed by a free name. Each entry has an id and optional
           include_matches filters. See the Filebeat inputs documentation.
-
-      beats_filebeat_docker:
-        type: bool
-        default: false
-        description: Collect Docker container logs. Only works on Elastic Stack release 7.
-
-      beats_filebeat_docker_ids:
-        type: str
-        default: "*"
-        description: IDs of the containers to collect logs from.
 
       beats_filebeat_mysql_slowlog_input:
         type: bool

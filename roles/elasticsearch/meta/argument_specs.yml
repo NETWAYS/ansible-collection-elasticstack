@@ -164,13 +164,6 @@ argument_specs:
           inventory/topology check (before scaling or in CI) without a full
           deployment.
 
-      elasticsearch_disable_systemcallfilterchecks:
-        type: bool
-        default: false
-        description: >-
-          Disable the system call filter check (bootstrap.system_call_filter).
-          Has a security impact and is only applied on Elastic Stack release 7.
-
       elasticsearch_jna_workaround:
         type: bool
         default: false
@@ -187,24 +180,17 @@ argument_specs:
           Before each node the role waits up to 25 minutes for a green cluster
           and allows only primary shards to be allocated, afterwards it waits
           until the node is back in the cluster. A single node restarts directly.
-          Without security, and in the run that turns it on, all nodes restart at
-          the same time. With false all nodes restart at the same time. Changes
-          the nodes cannot take one after the other need this, for example a new
+          In the run that turns security on, all nodes restart at the same time.
+          With false all nodes restart at the same time. Changes the nodes cannot
+          take one after the other need this, for example a new
           elasticsearch_clustername, because a node only joins nodes with the
           same cluster name.
 
       # ----- Security & X-Pack -----
-      elasticsearch_security:
-        type: bool
-        default: true
-        description: >-
-          Enable X-Pack security (transport TLS, keystore, CA and certificates).
-          Required on Elastic Stack release 8 and later with the elastic variant.
-
       elasticsearch_http_security:
         type: bool
         default: true
-        description: Enable TLS on the HTTP layer (xpack.security.http.ssl). Only effective when elasticsearch_security is enabled.
+        description: Enable TLS on the HTTP layer (xpack.security.http.ssl).
 
       elasticsearch_security_enrollment:
         type: bool
@@ -215,14 +201,7 @@ argument_specs:
       elasticsearch_ml_enabled:
         type: bool
         default: true
-        description: Enable Machine Learning (xpack.ml.enabled). Only applied with the elastic variant.
-
-      elasticsearch_monitoring_enabled:
-        type: bool
-        default: true
-        description: >-
-          Enable X-Pack monitoring collection (xpack.monitoring.collection.enabled).
-          Only applied on Elastic Stack release 7.
+        description: Enable Machine Learning (xpack.ml.enabled).
 
       elasticsearch_bootstrap_pw:
         type: str

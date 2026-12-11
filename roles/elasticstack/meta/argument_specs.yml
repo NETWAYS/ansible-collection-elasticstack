@@ -24,8 +24,8 @@ argument_specs:
         type: int
         default: 8
         description: >-
-          Major Elastic Stack release to install and configure (e.g. 7 or 8).
-          Drives the package repository and release-dependent behaviour.
+          Major Elastic Stack release whose package repository the roles use, for
+          example 8. The roles stop with a release before 8.
 
       elasticstack_variant:
         type: str
@@ -34,10 +34,10 @@ argument_specs:
           - elastic
           - oss
         description: >-
-          Distribution to install. "elastic" (the default) includes X-Pack; "oss"
-          is the Apache-licensed build without X-Pack. OSS Elasticsearch and
-          Kibana exist only up to release 7, while OSS Logstash and Beats are
-          available on later releases too.
+          Package variant. "elastic" (the default) installs the Elastic-licensed
+          packages. "oss" installs the Apache-licensed packages, which exist only
+          for Logstash and the Beats: the repos role adds the OSS repository
+          instead of the Elastic one, and the elasticsearch and kibana roles stop.
 
       elasticstack_version:
         type: str
@@ -58,12 +58,19 @@ argument_specs:
       elasticstack_security:
         type: bool
         default: true
-        description: Enable X-Pack security across the stack. Only effective with the elastic variant.
+        description: >-
+          In a full stack, connect Logstash and the Beats with TLS and
+          credentials. Elasticsearch always runs with security.
 
       elasticstack_override_beats_tls:
         type: bool
         default: false
-        description: When true, do not auto-enable TLS between Beats and Logstash in a full stack (also skips Beats certificate generation).
+        description: >-
+          When true, the Beats in a full stack run without security: Logstash
+          takes their connections without TLS, the collection creates no Beats
+          certificates, and the Beats reach Elasticsearch over http and Kibana
+          without credentials. Elasticsearch keeps its security, so the Beats
+          can then only send to Logstash.
 
       # ----- Inventory host groups -----
       elasticstack_elasticsearch_group_name:

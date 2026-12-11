@@ -60,7 +60,6 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_http_port`<br>**Type**: `str` | Port (or port range, e.g. "9600-9700") of the monitoring API (http.port). Unset by default. |
 | `logstash_global_ecs`<br>**Type**: `str`<br>**Choices**: `disabled`, `v1` | Set the global ECS compatibility mode (pipeline.ecs_compatibility). Unset by default. |
 | `logstash_pipeline_unsafe_shutdown`<br>**Type**: `bool` | Force Logstash to exit during shutdown even if there are in-flight events. Unset by default. |
-| `logstash_legacy_monitoring`<br>**Type**: `bool`<br>**Default**: `true` | Enable legacy X-Pack monitoring. Ignored unless elasticstack_full_stack is set and only effective on Elastic Stack releases lower than 8. |
 | `logstash_manage_pipelines`<br>**Type**: `bool`<br>**Default**: `true` | Manage pipelines.yml. |
 | `logstash_no_pipelines`<br>**Type**: `bool`<br>**Default**: `false` | Disable all pipeline management entirely. |
 | `logstash_pipelines`<br>**Type**: `list` of `dict` | List of pipelines to configure.<br><br>Each entry needs a name. A pipeline either points to an external git repository (source/version) or defines simple input/output keys that connect to Redis. See the pipelines documentation for details. |
@@ -102,7 +101,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_sniffing`<br>**Type**: `bool`<br>**Default**: `false` | Enable sniffing for additional Elasticsearch nodes. |
 | `logstash_sniffing_delay`<br>**Type**: `str` | Seconds to wait between sniffing attempts. Unset by default. |
 | `logstash_sniffing_path`<br>**Type**: `str` | HTTP path used for the sniffing requests. Unset by default. |
-| `logstash_security`<br>**Type**: `bool` | Enable X-Pack security (TLS) for Logstash. No default; enabled automatically in full stack mode with the elastic variant. |
+| `logstash_security`<br>**Type**: `bool` | Connect to Elasticsearch with TLS and credentials, and create the Logstash certificates and the Logstash user. Only effective in a full stack, where it is enabled automatically. |
 | `logstash_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"LogstashChangeMe"` | Passphrase for the generated Logstash certificates. |
 | `logstash_certs_dir`<br>**Type**: `str`<br>**Default**: `"/etc/logstash/certs"` | Directory holding the Logstash certificates. Used to build several file paths. |
 | `logstash_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |

@@ -1,11 +1,9 @@
 ---
 
-- name: Check for versions
+- name: Stop when elasticstack_variant is oss
   ansible.builtin.fail:
-    msg: "No OSS package with version later than 7 is available for Elasticsearch"
-  when:
-    - elasticstack_release | int > 7
-    - elasticstack_variant == "oss"
+    msg: "Elasticsearch has no OSS package. Set elasticstack_variant to elastic for the Elasticsearch hosts."
+  when: elasticstack_variant == "oss"
 
 - name: Include global role
   ansible.builtin.import_role:
@@ -17,9 +15,6 @@
     cache_valid_time: 600
   changed_when: false
   when: ansible_os_family == 'Debian'
-
-- name: Check-set-parameters
-  ansible.builtin.include_tasks: elasticsearch-parameters.yml
 
 - name: Include OS specific vars
   ansible.builtin.include_vars: '{{ item }}'
@@ -109,16 +104,15 @@
       ansible.builtin.meta: end_host
       when: elasticsearch_check_calculation | bool
 
-- name: Install openssl if security is activated
+- name: Install openssl
   ansible.builtin.package:
     name: openssl
-  when: elasticsearch_security | bool
 
 - name: Construct exact name of Elasticsearch package
   ansible.builtin.set_fact:
     elasticsearch_package: >
       {{
-      ('elasticsearch-oss' if elasticstack_variant == 'oss' else 'elasticsearch') +
+      'elasticsearch' +
       ((elasticstack_versionseparator +
       elasticstack_version |
       string ) if (elasticstack_version is defined and elasticstack_version | length > 0)) |
@@ -165,7 +159,7 @@
     name: "{{ elasticsearch_package }}"
     state: present
     enablerepo:
-      - 'elastic-{% if elasticstack_variant == "oss" %}oss-{% endif %}{{ elasticstack_release }}.x'
+      - 'elastic-{{ elasticstack_release }}.x'
   when:
     - ansible_os_family == "RedHat"
     - elasticstack_full_stack | bool
@@ -271,9 +265,6 @@
 
 - name: Import Tasks elasticsearch-security.yml
   ansible.builtin.import_tasks: elasticsearch-security.yml
-  when:
-    - elasticsearch_security | bool
-    - elasticstack_variant == "elastic"
   tags:
     - certificates
     - renew_ca
@@ -285,33 +276,6 @@
     state: started
     enabled: yes
   register: elasticsearch_freshstart
-
-# Security is off in this branch, so the API is only reachable over http.
-
-- name: Handle cluster setup without security
-  when: not elasticsearch_security | bool
-  block:
-    - name: Check for cluster status without security
-      ansible.builtin.uri:
-        url: "http://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health?pretty"
-      register: elasticsearch_cluster_status
-      ignore_errors: "{{ ansible_check_mode }}"
-      until: elasticsearch_cluster_status.json.status == "green"
-      retries: 5
-      delay: 10
-      no_log: "{{ elasticstack_no_log }}"
-
-    - name: Leave a file showing that the cluster is set up
-      ansible.builtin.template:
-        dest: "{{ elasticsearch_initialized_file }}"
-        src: elasticsearch_initialized.j2
-        owner: root
-        group: root
-        mode: "0600"
-
-    - name: Set var that cluster is set up
-      ansible.builtin.set_fact:
-        elaticsearch_cluster_set_up: true
 
 # See https://github.com/NETWAYS/ansible-collection-elasticstack/issues/137
 # for details why we have this task again here
@@ -334,7 +298,4 @@
 - name: Show hint about passwords
   ansible.builtin.debug:
     msg: "Remember, your temporary passwords can be found on {{ elasticstack_ca_host }} in {{ elasticstack_initial_passwords }}"
-  when:
-    - elasticsearch_security | bool
-    - elasticstack_variant == "elastic"
-    - inventory_hostname == elasticstack_ca_host
+  when: inventory_hostname == elasticstack_ca_host

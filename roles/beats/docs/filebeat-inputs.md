@@ -80,7 +80,7 @@ beats_filebeat_syslog_tcp_port: 514
 
 ## Journald
 
-Enable with `beats_filebeat_journald` (default `false`, available since Filebeat 7.16) and configure inputs with `beats_filebeat_journald_inputs`.
+Enable with `beats_filebeat_journald` (default `false`) and configure inputs with `beats_filebeat_journald_inputs`.
 
 This is a **dictionary keyed by a free name**. Unlike the log inputs, here the key is only a label. The input's id comes from the `id` field, which each entry needs. `include_matches` is optional and is itself a dictionary whose values are the match expressions.
 
@@ -96,15 +96,6 @@ beats_filebeat_journald_inputs:
 
 See the [`journald`](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-journald) input.
 
-## Docker
-
-Enable with `beats_filebeat_docker` (default `false`) and select containers with `beats_filebeat_docker_ids` (default `*`). **Only works on Elastic Stack release 7.** Docker metadata is added automatically.
-
-```yaml
-beats_filebeat_docker: true
-beats_filebeat_docker_ids: "*"
-```
-
 ## MySQL/MariaDB slow log
 
 Set `beats_filebeat_mysql_slowlog_input` to `true` to collect `/var/log/mysql/*-slow.log` with the matching multiline pattern already configured. The events are tagged with `mysql.logtype: slowquery`.
@@ -113,7 +104,7 @@ Set `beats_filebeat_mysql_slowlog_input` to `true` to collect `/var/log/mysql/*-
 
 `beats_filebeat_modules` is a list of Filebeat module names to enable (**experimental**, unset by default). The role runs `filebeat modules enable` and sets up their ingest pipelines.
 
-On Elastic Stack release 8 and newer (`elasticstack_release > 7`), enabling any modules also deploys a predefined **System module** configuration to `modules.d/system.yml`, which collects the syslog files (`/var/log/syslog`, `/var/log/messages`) through the system module's `syslog` fileset.
+Enabling any modules also deploys a predefined **System module** configuration to `modules.d/system.yml`, which collects the syslog files (`/var/log/syslog`, `/var/log/messages`) through the system module's `syslog` fileset.
 
 ```yaml
 beats_filebeat_modules:

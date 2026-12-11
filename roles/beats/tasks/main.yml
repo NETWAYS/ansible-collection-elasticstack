@@ -20,7 +20,6 @@
         beats_security: true
       when:
         - elasticstack_security | bool
-        - elasticstack_variant != "oss"
         - not elasticstack_override_beats_tls | bool
       tags: always
 
@@ -57,7 +56,6 @@
   when:
     - beats_security | bool
     - elasticstack_full_stack | bool
-    - elasticstack_variant == "elastic"
   tags:
     - certificates
     - renew_ca

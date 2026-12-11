@@ -101,7 +101,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_sniffing`<br>**Type**: `bool`<br>**Default**: `false` | Enable sniffing for additional Elasticsearch nodes. |
 | `logstash_sniffing_delay`<br>**Type**: `str` | Seconds to wait between sniffing attempts. Unset by default. |
 | `logstash_sniffing_path`<br>**Type**: `str` | HTTP path used for the sniffing requests. Unset by default. |
-| `logstash_security`<br>**Type**: `bool` | Enable X-Pack security (TLS) for Logstash. No default; enabled automatically in full stack mode with the elastic variant. |
+| `logstash_security`<br>**Type**: `bool` | Connect to Elasticsearch with TLS and credentials, and create the Logstash certificates and the Logstash user. Only effective in a full stack, where it is enabled automatically. |
 | `logstash_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"LogstashChangeMe"` | Passphrase for the generated Logstash certificates. |
 | `logstash_certs_dir`<br>**Type**: `str`<br>**Default**: `"/etc/logstash/certs"` | Directory holding the Logstash certificates. Used to build several file paths. |
 | `logstash_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |

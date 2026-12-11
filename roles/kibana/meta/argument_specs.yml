@@ -52,7 +52,7 @@ argument_specs:
         description: >-
           Enable X-Pack security: connect to Elasticsearch over HTTPS with
           authentication and set up the encryption keys. Only effective in a full
-          stack setup with the elastic variant.
+          stack setup.
 
       kibana_sniff_on_start:
         type: bool

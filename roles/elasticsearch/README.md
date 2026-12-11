@@ -7,7 +7,7 @@ Elasticsearch has no OSS package; with `elasticstack_variant: oss` the role stop
 ## Requirements
 
 * The Elastic repositories configured: use the [`repos`](../repos/README.md) role or provide them yourself.
-* For the default security setup the role generates certificates with the bundled `elasticsearch-certutil` and `openssl`. The required Python library `cryptography` is installed for you by the shared `elasticstack` role.
+* The role generates the certificates with the bundled `elasticsearch-certutil` and `openssl`. The required Python library `cryptography` is installed for you by the shared `elasticstack` role.
 
 ## Example
 

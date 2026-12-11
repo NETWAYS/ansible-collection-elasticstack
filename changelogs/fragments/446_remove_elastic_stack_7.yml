@@ -9,3 +9,14 @@ breaking_changes:
     had an effect on Elastic Stack 7.
   - The variables ``beats_filebeat_docker`` and ``beats_filebeat_docker_ids`` are removed. They
     added the ``docker`` input, which Filebeat 8 does not have. Filebeat 8 exits at start with it.
+
+minor_changes:
+  - The ``elasticsearch`` role no longer writes the GC log option for Java 8 into
+    ``jvm.options.d/50-paths.options``. The file changes, so the next run restarts the
+    Elasticsearch nodes one after the other.
+
+bugfixes:
+  - In a full stack, Logstash and the Beats with ``elasticstack_variant`` set to ``oss`` now connect
+    with TLS and credentials, as with ``elastic``. Before, the ``logstash`` and ``beats`` roles left
+    both out for ``oss``, so these hosts could not connect to Elasticsearch, which always runs with
+    security, and the Beats input of Logstash did not start without its certificates.

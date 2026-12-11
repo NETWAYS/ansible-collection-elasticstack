@@ -166,7 +166,7 @@ argument_specs:
       beats_filebeat_journald:
         type: bool
         default: false
-        description: Collect logs from journald. Available since Filebeat 7.16.
+        description: Collect logs from journald.
 
       beats_filebeat_journald_inputs:
         type: dict

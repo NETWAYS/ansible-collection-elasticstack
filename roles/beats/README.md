@@ -58,7 +58,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `beats_filebeat_syslog_tcp_port`<br>**Type**: `int`<br>**Default**: `514` | Port of the TCP syslog input. |
 | `beats_filebeat_syslog_udp`<br>**Type**: `bool`<br>**Default**: `false` | Enable a UDP syslog input. |
 | `beats_filebeat_syslog_udp_port`<br>**Type**: `int`<br>**Default**: `514` | Port of the UDP syslog input. |
-| `beats_filebeat_journald`<br>**Type**: `bool`<br>**Default**: `false` | Collect logs from journald. Available since Filebeat 7.16. |
+| `beats_filebeat_journald`<br>**Type**: `bool`<br>**Default**: `false` | Collect logs from journald. |
 | `beats_filebeat_journald_inputs`<br>**Type**: `dict`<br>**Default**: `{'everything': {'id': 'everything'}}` | Journald inputs, keyed by a free name. Each entry has an id and optional include_matches filters. See the Filebeat inputs documentation. |
 | `beats_filebeat_mysql_slowlog_input`<br>**Type**: `bool`<br>**Default**: `false` | Collect the MySQL/MariaDB slow query log, including multiline handling. |
 | `beats_filebeat_modules`<br>**Type**: `list` of `str` | List of Filebeat modules to enable (experimental). Unset by default. |

@@ -58,12 +58,19 @@ argument_specs:
       elasticstack_security:
         type: bool
         default: true
-        description: Enable X-Pack security across the stack. Only effective with the elastic variant.
+        description: >-
+          In a full stack, connect Logstash and the Beats with TLS and
+          credentials. Elasticsearch always runs with security.
 
       elasticstack_override_beats_tls:
         type: bool
         default: false
-        description: When true, do not auto-enable TLS between Beats and Logstash in a full stack (also skips Beats certificate generation).
+        description: >-
+          When true, the Beats in a full stack run without security: Logstash
+          takes their connections without TLS, the collection creates no Beats
+          certificates, and the Beats reach Elasticsearch over http and Kibana
+          without credentials. Elasticsearch keeps its security, so the Beats
+          can then only send to Logstash.
 
       # ----- Inventory host groups -----
       elasticstack_elasticsearch_group_name:

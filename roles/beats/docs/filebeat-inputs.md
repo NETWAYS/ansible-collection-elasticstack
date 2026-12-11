@@ -80,7 +80,7 @@ beats_filebeat_syslog_tcp_port: 514
 
 ## Journald
 
-Enable with `beats_filebeat_journald` (default `false`, available since Filebeat 7.16) and configure inputs with `beats_filebeat_journald_inputs`.
+Enable with `beats_filebeat_journald` (default `false`) and configure inputs with `beats_filebeat_journald_inputs`.
 
 This is a **dictionary keyed by a free name**. Unlike the log inputs, here the key is only a label. The input's id comes from the `id` field, which each entry needs. `include_matches` is optional and is itself a dictionary whose values are the match expressions.
 

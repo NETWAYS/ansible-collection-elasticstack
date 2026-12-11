@@ -334,8 +334,9 @@ argument_specs:
       logstash_security:
         type: bool
         description: >-
-          Enable X-Pack security (TLS) for Logstash. No default; enabled
-          automatically in full stack mode with the elastic variant.
+          Connect to Elasticsearch with TLS and credentials, and create the
+          Logstash certificates and the Logstash user. Only effective in a full
+          stack, where it is enabled automatically.
 
       logstash_tls_key_passphrase:
         type: str

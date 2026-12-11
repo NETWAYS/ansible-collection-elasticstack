@@ -9,6 +9,11 @@ breaking_changes:
     Elasticsearch when ``elasticstack_version`` is higher than the installed version. Before, it
     skipped the upgrade without an error. Check ``elasticstack_version`` before the first run. An
     upgrade cannot be undone.
+  - With more than one node, the rolling upgrade of the ``elasticsearch`` role stops on all nodes
+    before it changes anything when a node does not answer, for example because Elasticsearch is
+    stopped on it or the cluster has no elected master. Before, it installed the new version on a
+    stopped node and went on with the other nodes. Start Elasticsearch on all nodes before the
+    upgrade.
 
 minor_changes:
   - The ``elasticsearch`` role takes ``elasticsearch_rolling_restart_enable`` (default ``true``).

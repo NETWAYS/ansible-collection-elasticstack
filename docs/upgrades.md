@@ -35,6 +35,8 @@ Set `elasticstack_version` to the version you want to upgrade to.
 
 Before you do, read and understand Elastic's changelog and the breaking changes of your target version **and of every version between your current one and the target**. Do not upgrade without a valid backup.
 
-Elasticsearch nodes are upgraded one at a time. The role disables shard allocation, stops the node, installs the new package, starts it again and waits for the node to rejoin before it touches the next one.
+Elasticsearch nodes are upgraded one at a time, the elected master last. Nodes with the old version cannot always join a cluster with an upgraded master. The role disables the allocation of replica shards, stops the node, installs the new package, starts it again and waits for the node to rejoin before it touches the next one.
+
+With more than one node, Elasticsearch has to run on all of them and the cluster needs an elected master. If a node does not answer, the upgrade stops on all nodes before anything changes.
 
 If an upgrade fails, you can try re-running the collection with the same settings. Several tasks provide a degree of self-healing. Do not rely on these mechanisms, they are a convenience recovery for the easier cases and not a substitute for a backup.

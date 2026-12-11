@@ -140,11 +140,13 @@
     validate_certs: false
     return_content: true
   register: __elasticsearch_master
-  # No answer, for example from a stopped node, means not the master
-  failed_when: false
-  when: _elasticsearch_upgrade_pending | bool
+  # No answer means a stopped node or no elected master. Stop on all nodes before anything changes.
+  any_errors_fatal: true
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
 
-- name: Update Elasticsearch if needed
+- name: Update not elected master if needed
   ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
   with_items: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:
@@ -152,7 +154,6 @@
     - _elasticsearch_upgrade_pending | bool
     - __elasticsearch_master.content | default('') | trim != elasticsearch_nodename
 
-# A task of its own, the loop above does not run the nodes in the order of its items
 - name: Update the elected master
   ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
   when:

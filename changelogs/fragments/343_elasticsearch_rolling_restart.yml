@@ -1,0 +1,43 @@
+breaking_changes:
+  - The ``elasticsearch`` role waits for a green cluster before it restarts a node after a change.
+    A cluster that does not get green, for example because an index has more replicas than the
+    other nodes can hold, stops the run after 25 minutes. Set
+    ``elasticsearch_rolling_restart_enable`` to ``false`` to restart all nodes at once as before.
+  - The variable ``elasticsearch_unsafe_upgrade_restart`` is removed. The rolling upgrade always
+    stops a node before it updates the package.
+  - With ``elasticstack_full_stack`` set to ``false`` the ``elasticsearch`` role now upgrades
+    Elasticsearch when ``elasticstack_version`` is higher than the installed version. Before, it
+    skipped the upgrade without an error. Check ``elasticstack_version`` before the first run. An
+    upgrade cannot be undone.
+  - With more than one node, the rolling upgrade of the ``elasticsearch`` role stops on all nodes
+    before it changes anything when a node does not answer, for example because Elasticsearch is
+    stopped on it or the cluster has no elected master. Before, it installed the new version on a
+    stopped node and went on with the other nodes. Start Elasticsearch on all nodes before the
+    upgrade.
+
+minor_changes:
+  - The ``elasticsearch`` role takes ``elasticsearch_rolling_restart_enable`` (default ``true``).
+    With ``false`` all nodes restart at the same time. Changes that the nodes cannot take one after
+    the other need this, for example a new ``elasticsearch_clustername``.
+
+bugfixes:
+  - The ``elasticsearch`` role restarted all nodes at the same time after a change to their
+    configuration, certificates or JVM options, so the cluster was down until they were back. It
+    now restarts one node after the other like the rolling upgrade and waits until each node is
+    back in the cluster, also with ``--tags renew_es_cert`` and ``--tags renew_ca``. A single node
+    restarts directly. Without security, and in the run that turns it on, all nodes still restart
+    at the same time
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/343).
+  - While a node is down during a rolling upgrade, the cluster still allocates primary shards
+    (``cluster.routing.allocation.enable`` is ``primaries`` instead of ``none``), so indices
+    created in that time get their primary shards.
+  - A restart or upgrade node by node that failed while the node was down left the shard
+    allocation restricted, so the cluster did not get green and later runs stopped at the cluster
+    health check. The next run enables the allocation again if it is still at ``primaries``.
+  - The rolling upgrade of the ``elasticsearch`` role did not update the elected master last. With
+    one or two master-eligible nodes the elected master has the only vote. Updated first, it
+    elected itself alone and the nodes with the old version could not join the cluster. The run
+    then stopped at the first API call of the next node, before that node got the new version.
+    The elected master is now updated last. A node that does not answer during the rolling restart or
+    upgrade is asked again instead of stopping the run with
+    ``object of type 'dict' has no attribute 'json'``.

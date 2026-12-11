@@ -178,13 +178,20 @@ argument_specs:
           Work around systems where JNA cannot load its native library. WARNING
           this rewrites the sysconfig/default file and overwrites ES_JAVA_OPTS.
 
-      elasticsearch_unsafe_upgrade_restart:
+      elasticsearch_rolling_restart_enable:
         type: bool
-        default: false
+        default: true
         description: >-
-          During upgrades, update the package first and then restart the service,
-          instead of stopping it, upgrading and starting again. Only for
-          non-production clusters, use at your own risk.
+          Restart the nodes one after the other when their configuration,
+          certificates or JVM options change, so the cluster stays available.
+          Before each node the role waits up to 25 minutes for a green cluster
+          and allows only primary shards to be allocated, afterwards it waits
+          until the node is back in the cluster. A single node restarts directly.
+          Without security, and in the run that turns it on, all nodes restart at
+          the same time. With false all nodes restart at the same time. Changes
+          the nodes cannot take one after the other need this, for example a new
+          elasticsearch_clustername, because a node only joins nodes with the
+          same cluster name.
 
       # ----- Security & X-Pack -----
       elasticsearch_security:

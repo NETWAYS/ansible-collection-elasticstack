@@ -1,0 +1,143 @@
+---
+# The allocation setting is persistent. A run that failed before the allocation was enabled again
+# at the end of this file left it at primaries: no replica gets allocated, the cluster stays yellow
+# and the next task fails in every later restart. Keep this task first.
+- name: Enable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: __elasticsearch_allocation
+  until: __elasticsearch_allocation.json.acknowledged | default(false)
+  retries: 5
+  delay: 30
+
+# A node goes down only after the previous one has fully recovered, otherwise a shard can lose
+# its last active copy
+- name: Wait for cluster health to return to green
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    method: GET
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: __elasticsearch_health
+  until: __elasticsearch_health.json.status | default('') == 'green'
+  retries: 50
+  delay: 30
+
+# Otherwise the cluster copies the replicas of the stopped node to other nodes after one minute,
+# useless I/O because the node comes back. Primaries stay allowed, so new indices still work.
+- name: Disable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": "primaries" }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+
+# Flushed shards recover faster after the start. Only an optimization, so a failure does not
+# stop the run.
+- name: Flush the indices to speed up the shard recovery
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_flush"
+    method: POST
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  failed_when: false
+
+# Stop and start instead of a restart: during an upgrade the package is installed on the stopped
+# node, like in the Elastic upgrade guide
+- name: Shutdown elasticsearch service
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: yes
+    state: stopped
+
+# Only during an upgrade, see elasticsearch-rolling-upgrade.yml
+- name: Update Elasticsearch - rpm with managed repositories
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+    enablerepo:
+      - 'elastic-{% if elasticstack_variant == "oss" %}oss-{% endif %}{{ elasticstack_release }}.x'
+  when:
+    - _elasticsearch_rolling_upgrade | default(false) | bool
+    - ansible_os_family == "RedHat"
+    - elasticstack_full_stack | bool
+
+- name: Update Elasticsearch - deb or unmanaged repositories rpm
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+  when:
+    - _elasticsearch_rolling_upgrade | default(false) | bool
+    - ansible_os_family == "Debian" or
+      not elasticstack_full_stack | bool
+
+# daemon_reload reads a changed systemd unit, for example from a package update
+- name: Start elasticsearch
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+# The API calls below go to this node
+- name: Wait for elasticsearch node to come back up if it was stopped
+  ansible.builtin.wait_for:
+    host: "{{ elasticsearch_api_host }}"
+    port: "{{ elasticstack_elasticsearch_http_port }}"
+    delay: 30
+
+# Enable the allocation only when the node is back, otherwise its replicas get copied elsewhere
+- name: Confirm the node joins the cluster # noqa: risky-shell-pipe
+  ansible.builtin.shell: >
+    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+    curl
+    -k
+    -u elastic:{{ __elasticstack_password }}
+    -s
+    -m 2
+    '{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name'
+    | grep
+    -E
+    '^{{ elasticsearch_nodename }}$'
+  register: __elasticsearch_node_joined
+  until: __elasticsearch_node_joined.rc == 0
+  retries: 200
+  delay: 3
+  changed_when: false
+
+# The node is back, the cluster can allocate its replicas again
+- name: Enable shard allocation for the cluster
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    method: PUT
+    body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
+    body_format: json
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: __elasticsearch_allocation
+  until: __elasticsearch_allocation.json.acknowledged | default(false)
+  retries: 5
+  delay: 30
+
+# Yellow is enough here, the next node waits for green before it goes down
+- name: Wait for cluster health to return to yellow or green
+  ansible.builtin.uri:
+    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    method: GET
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+  register: __elasticsearch_health
+  until: __elasticsearch_health.json.status | default('') in ['yellow', 'green']
+  retries: 5
+  delay: 30

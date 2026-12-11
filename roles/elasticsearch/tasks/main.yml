@@ -126,15 +126,39 @@
       }}
   tags: always
 
-- name: Update Elasticsearch if needed
+# The elected master goes last. The Elastic upgrade guide puts the master-eligible nodes last.
+# A node can join only if its version is not lower than the lowest version of the nodes already in
+# the cluster. With one or two master-eligible nodes the elected master holds the only vote.
+# Upgraded first, it forms the cluster alone and the other nodes cannot join until their own
+# upgrade. That upgrade starts with API calls to elasticsearch_api_host (by default the node
+# itself). Without a master they fail and the run stops.
+- name: Read the elected master before an upgrade
+  ansible.builtin.uri:
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/master?h=node"
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: false
+    return_content: true
+  register: __elasticsearch_master
+  # No answer means a stopped node or no elected master. Stop on all nodes before anything changes.
+  any_errors_fatal: true
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
+
+- name: Update not elected master if needed
   ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
   with_items: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:
     - "hostvars[item].inventory_hostname == inventory_hostname"
-    - elasticstack_version is defined
-    - ansible_facts.packages['elasticsearch'][0].version is defined
-    - __elasticstack_password is defined
-    - elasticstack_version is version( ansible_facts.packages['elasticsearch'][0].version, '>')
+    - _elasticsearch_upgrade_pending | bool
+    - __elasticsearch_master.content | default('') | trim != elasticsearch_nodename
+
+- name: Update the elected master
+  ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - __elasticsearch_master.content | default('') | trim == elasticsearch_nodename
 
 - name: Install Elasticsearch - rpm - full stack
   ansible.builtin.package:

@@ -1,0 +1,13 @@
+breaking_changes:
+  - The variable ``beats_security`` is removed
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/528). The Beats always ship
+    to Elasticsearch over https with credentials and log in to Kibana in ``setup.kibana`` with the
+    same credentials. With ``false`` they used http without credentials, which a secured
+    Elasticsearch rejects. With ``elasticstack_full_stack`` set to ``false`` a Beat that ships to
+    Elasticsearch needs ``beats_elasticsearch_api_key``, or ``beats_elasticsearch_username`` and
+    ``beats_elasticsearch_password``.
+  - The new variable ``beats_logstash_tls`` (default ``true``) turns on TLS with the client
+    certificate to Logstash. With ``elasticstack_full_stack`` set to ``false`` the Beats shipped to
+    Logstash without TLS before. Now the files in ``beats_tls_cert``, ``beats_tls_key`` and
+    ``beats_tls_cacert`` have to exist on the Beats hosts, or ``beats_logstash_tls`` has to be
+    ``false``. Logstash needs the same setting in ``logstash_beats_tls``.

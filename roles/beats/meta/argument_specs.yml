@@ -247,23 +247,28 @@ argument_specs:
         description: Enable load balancing for the Metricbeat Logstash output.
 
       # ----- Security / TLS -----
-      beats_security:
+      beats_logstash_tls:
         type: bool
-        default: false
+        default: true
         description: >-
-          Activate TLS for the connections to the targets. Works with the other
-          roles and elasticstack_full_stack to create certificates automatically,
-          or with the beats_tls_* variables for custom certificates.
+          Ship to Logstash over TLS. The Beats present the client certificate beats_tls_cert with
+          the key beats_tls_key and check the certificate of Logstash, including the host name,
+          against beats_tls_cacert. Logstash needs the same setting in logstash_beats_tls. In a
+          full stack the role creates the certificate and the key. With elasticstack_full_stack
+          false the three files have to exist on the Beats hosts when a Beat ships to Logstash,
+          otherwise the role stops. Set it to false for a Logstash that takes the Beats without
+          TLS.
 
       beats_ca_dir:
         type: str
         description: >-
           Base directory for the Beats certificate, key and CA file. The role
           fills it per variant (/opt/ca standalone, /etc/beats/certs in a full
-          stack) if you did not set it. In a full stack the role writes the
-          generated certificate, key and CA there, and a certificate renewal
-          copies the directory to a backup and deletes it. Point it at a
-          directory that holds nothing else.
+          stack) if you did not set it. In a full stack the role writes the CA
+          there. With beats_logstash_tls it also writes the generated
+          certificate and key there, and a certificate renewal copies the
+          directory to a backup and deletes it. Point it at a directory that
+          holds nothing else.
 
       beats_tls_key:
         type: str
@@ -318,7 +323,7 @@ argument_specs:
         description: >-
           User the Beats log in to Elasticsearch and Kibana with. When empty, a full stack uses the
           elastic user. Required with beats_elasticsearch_password when elasticstack_full_stack is
-          false, beats_security is true and no beats_elasticsearch_api_key is set.
+          false, a Beat ships to Elasticsearch and no beats_elasticsearch_api_key is set.
 
       beats_elasticsearch_password:
         type: str
@@ -344,9 +349,9 @@ argument_specs:
           picked by elasticstack_address_mode and elasticstack_node_address, and
           elasticstack_kibana_port, as Kibana uses TLS there by default. Set it to the http URL
           when kibana_tls is false in a full stack. Without a full stack the role writes no
-          setup.kibana then, and a Beat that loads dashboards uses its default 127.0.0.1:5601. With
-          beats_security true the Beats log in with the credentials they use for Elasticsearch.
-          Over https they check the certificate of Kibana with beats_ssl_verification_mode and
+          setup.kibana then, and a Beat that loads dashboards uses its default 127.0.0.1:5601. The
+          Beats log in with the credentials they use for Elasticsearch. Over https they check the
+          certificate of Kibana with beats_ssl_verification_mode and
           beats_kibana_ssl_certificate_authorities.
 
       beats_kibana_ssl_certificate_authorities:

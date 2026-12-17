@@ -110,13 +110,11 @@ setup.template.settings:
 {% if _beats_kibana_host | length > 0 %}
 setup.kibana:
   host: {{ _beats_kibana_host | to_json }}
-{% if beats_security | bool %}
 {% if beats_elasticsearch_api_key | length > 0 %}
   api_key: {{ beats_elasticsearch_api_key | to_json }}
 {% elif _beats_elasticsearch_username | length > 0 %}
   username: {{ _beats_elasticsearch_username | to_json }}
   password: {{ _beats_elasticsearch_password | to_json }}
-{% endif %}
 {% endif %}
 {% if _beats_kibana_host is match('https://') %}
   ssl.enabled: true
@@ -128,7 +126,6 @@ setup.kibana:
 {% endif %}
 {% if beats_filebeat_output == "elasticsearch" %}
 output.elasticsearch:
-{% if beats_security | bool %}
   hosts: [ {% for host in beats_elasticsearch_hosts %}"https://{{ host }}:{{ elasticstack_elasticsearch_http_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
 {% if beats_elasticsearch_api_key | length > 0 %}
   api_key: {{ beats_elasticsearch_api_key | to_json }}
@@ -141,15 +138,12 @@ output.elasticsearch:
 {% if _beats_ssl_certificate_authorities | length > 0 %}
   ssl.certificate_authorities: {{ _beats_ssl_certificate_authorities | to_json }}
 {% endif %}
-{% else %}
-  hosts: [ {% for host in beats_elasticsearch_hosts %}"http://{{ host }}:{{ elasticstack_elasticsearch_http_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
-{% endif %}
 {% endif %}
 {% if beats_filebeat_output == "logstash" %}
 output.logstash:
   hosts: [ {% for host in beats_logstash_hosts %}"{{ host }}:{{ elasticstack_beats_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
   loadbalance: {{ beats_filebeat_loadbalance }}
-{% if beats_security | bool %}
+{% if beats_logstash_tls | bool %}
   ssl.enabled: true
   ssl.certificate_authorities: ["{{ beats_tls_cacert }}"]
   ssl.verification_mode: full

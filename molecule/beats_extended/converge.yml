@@ -26,6 +26,8 @@
     elasticstack_full_stack: false
     beats_logstash_hosts:
       - localhost
+    # beats_default tests TLS to Logstash, this scenario the Beats without it
+    beats_logstash_tls: false
     elasticstack_no_log: false
     beats_filebeat_mysql_slowlog_input: true
     beats_auditbeat: true

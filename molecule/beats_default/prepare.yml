@@ -19,4 +19,14 @@
           - procps
           - curl
           - git
+          - openssl
         update_cache: yes
+
+    # Without a full stack the role creates no certificate, and beats_logstash_tls is on by default
+    - name: Create a self-signed certificate for the Beats
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30
+          -subj /CN=localhost -addext subjectAltName=DNS:localhost
+          -keyout /etc/ssl/beats-test.key -out /etc/ssl/beats-test.crt
+        creates: /etc/ssl/beats-test.crt

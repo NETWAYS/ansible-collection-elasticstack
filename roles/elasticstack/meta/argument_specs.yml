@@ -55,23 +55,6 @@ argument_specs:
           share the CA and wire the connections). Set to false to run a role
           standalone.
 
-      elasticstack_security:
-        type: bool
-        default: true
-        description: >-
-          In a full stack, connect Logstash and the Beats with TLS and
-          credentials. Elasticsearch always runs with security.
-
-      elasticstack_override_beats_tls:
-        type: bool
-        default: false
-        description: >-
-          When true, the Beats in a full stack run without security: Logstash
-          takes their connections without TLS, the collection creates no Beats
-          certificates, and the Beats reach Elasticsearch over http and Kibana
-          without credentials. Elasticsearch keeps its security, so the Beats
-          can then only send to Logstash.
-
       # ----- Inventory host groups -----
       elasticstack_elasticsearch_group_name:
         type: str

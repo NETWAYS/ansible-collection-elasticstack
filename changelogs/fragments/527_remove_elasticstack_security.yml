@@ -1,0 +1,7 @@
+breaking_changes:
+  - The variables ``elasticstack_security`` and ``elasticstack_override_beats_tls`` are removed
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/527). In a full stack
+    Logstash and the Beats always connect to Elasticsearch over https with credentials. With
+    ``elasticstack_security`` set to ``false`` they used http without credentials, which a secured
+    Elasticsearch rejects. Instead of ``elasticstack_override_beats_tls`` set ``beats_logstash_tls``
+    and ``logstash_beats_tls`` to ``false`` to send from the Beats to Logstash without TLS.

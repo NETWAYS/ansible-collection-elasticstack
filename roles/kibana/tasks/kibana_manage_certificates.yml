@@ -128,43 +128,6 @@
         state: absent
       when: kibana_move_cert_file.changed
 
-- name: Block for key generation
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-  run_once: true
-  tags:
-    - certificates
-    - renew_ca
-    - renew_kibana_cert
-  block:
-    - name: Generate encryption key # noqa: risky-shell-pipe
-      ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-        openssl rand -base64 36 >
-        {{ elasticstack_ca_dir }}/encryption_key
-      changed_when: false
-      args:
-        creates: "{{ elasticstack_ca_dir }}/encryption_key"
-
-    - name: Fetch encryption key
-      ansible.builtin.command: cat {{ elasticstack_ca_dir }}/encryption_key
-      changed_when: false
-      register: kibana_encryption_key
-
-    - name: Generate saved objects encryption key # noqa: risky-shell-pipe
-      ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-        openssl rand
-        -base64 36 >
-        {{ elasticstack_ca_dir }}/savedobjects_encryption_key
-      changed_when: false
-      args:
-        creates: "{{ elasticstack_ca_dir }}/savedobjects_encryption_key"
-
-    - name: Fetch saved objects encryption key
-      ansible.builtin.command: cat {{ elasticstack_ca_dir }}/savedobjects_encryption_key
-      changed_when: false
-      register: kibana_savedobjects_encryption_key
-
 - name: Create certificate directory
   ansible.builtin.file:
     path: /etc/kibana/certs
@@ -242,16 +205,6 @@
     - certificates
     - renew_ca
     - renew_kibana_cert
-
-- name: Fetch Kibana password # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-    grep "PASSWORD kibana_system " /usr/share/elasticsearch/initial_passwords |
-    awk {' print $4 '}
-  register: kibana_password
-  changed_when: false
-  no_log: "{{ elasticstack_no_log }}"
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
 
 - name: Fetch ca certificate from ca host to master
   ansible.builtin.fetch:

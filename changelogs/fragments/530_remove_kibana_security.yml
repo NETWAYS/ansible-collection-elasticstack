@@ -1,0 +1,23 @@
+breaking_changes:
+  - The variable ``kibana_security`` is removed
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/530). In a full stack Kibana
+    always connects to Elasticsearch over https with the CA and the ``kibana_system`` credentials.
+    With ``false`` it used http without credentials, which a secured Elasticsearch rejects.
+  - Kibana gets ``xpack.security.encryptionKey`` and ``xpack.encryptedSavedObjects.encryptionKey``
+    in every scenario, not only in a full stack. With ``elasticstack_full_stack`` set to ``false``
+    the role creates them once on the first host of the Kibana group in ``/etc/kibana``. Keys set
+    in ``kibana_extra_config`` would be in ``kibana.yml`` twice, set them in the new variables
+    ``kibana_encryption_key`` and ``kibana_saved_objects_encryption_key`` instead.
+minor_changes:
+  - The new variables ``kibana_encryption_key`` and ``kibana_saved_objects_encryption_key`` set the
+    two encryption keys of Kibana. When they are empty, the role creates the keys.
+  - The tags ``certificates``, ``renew_ca`` and ``renew_kibana_cert`` no longer run the tasks for
+    the encryption keys and the ``kibana_system`` password.
+bugfixes:
+  - The tasks that read the encryption keys of Kibana showed them in the output of
+    ``ansible-playbook -v``.
+  - Kibana reads the ``kibana_system`` password from ``elasticstack_initial_passwords`` instead of
+    a fixed path.
+  - With ``localhost`` in ``kibana_elasticsearch_hosts`` the line ``elasticsearch.ssl.verificationMode``
+    ended up on the line of ``elasticsearch.ssl.certificateAuthorities`` and Kibana could not read
+    ``kibana.yml``.

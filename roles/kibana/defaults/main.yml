@@ -4,7 +4,8 @@ kibana_enable: true
 kibana_config_backup: true
 kibana_manage_yaml: true
 
-kibana_security: true
+kibana_encryption_key: ""
+kibana_saved_objects_encryption_key: ""
 kibana_tls: true
 kibana_tls_cert: ""
 kibana_tls_key: ""

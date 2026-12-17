@@ -1,0 +1,42 @@
+---
+
+# All Kibana hosts need the same keys, so one host creates and keeps the keys that are not set
+- name: Create the encryption keys that are not set
+  delegate_to: "{{ _kibana_encryption_keys_host | default(omit, true) }}"
+  run_once: true
+  block:
+    - name: Generate encryption key # noqa: risky-shell-pipe
+      ansible.builtin.shell: >
+        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+        umask 077;
+        openssl rand -base64 36 >
+        {{ _kibana_encryption_keys_dir }}/encryption_key
+      changed_when: false
+      args:
+        creates: "{{ _kibana_encryption_keys_dir }}/encryption_key"
+      when: kibana_encryption_key | length == 0
+
+    - name: Fetch encryption key
+      ansible.builtin.command: cat {{ _kibana_encryption_keys_dir }}/encryption_key
+      changed_when: false
+      register: __kibana_encryption_key
+      no_log: "{{ elasticstack_no_log }}"
+      when: kibana_encryption_key | length == 0
+
+    - name: Generate saved objects encryption key # noqa: risky-shell-pipe
+      ansible.builtin.shell: >
+        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+        umask 077;
+        openssl rand -base64 36 >
+        {{ _kibana_encryption_keys_dir }}/savedobjects_encryption_key
+      changed_when: false
+      args:
+        creates: "{{ _kibana_encryption_keys_dir }}/savedobjects_encryption_key"
+      when: kibana_saved_objects_encryption_key | length == 0
+
+    - name: Fetch saved objects encryption key
+      ansible.builtin.command: cat {{ _kibana_encryption_keys_dir }}/savedobjects_encryption_key
+      changed_when: false
+      register: __kibana_savedobjects_encryption_key
+      no_log: "{{ elasticstack_no_log }}"
+      when: kibana_saved_objects_encryption_key | length == 0

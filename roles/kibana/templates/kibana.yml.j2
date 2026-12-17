@@ -11,20 +11,17 @@ elasticsearch.sniffOnConnectionFault: true
     {%- endif %}
     {%- if kibana_sniff_interval is defined +%}
 elasticsearch.sniffInterval: {{ kibana_sniff_interval }}
-    {%- endif %}
-    {%- if kibana_security | bool +%}
+    {%- endif +%}
 elasticsearch.hosts: [{% for host in kibana_elasticsearch_hosts %}"https://{{ host }}:{{ elasticstack_elasticsearch_http_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
 elasticsearch.username: "kibana_system"
-elasticsearch.password: "{{ kibana_password.stdout }}"
+elasticsearch.password: "{{ __kibana_system_password.stdout }}"
 elasticsearch.ssl.certificateAuthorities:  "/etc/kibana/certs/ca.crt"
-        {%- if "localhost" in kibana_elasticsearch_hosts +%}elasticsearch.ssl.verificationMode: certificate
-        {%- endif +%}
-xpack.security.encryptionKey: "{{ kibana_encryption_key.stdout }}"
-xpack.encryptedSavedObjects.encryptionKey: "{{ kibana_savedobjects_encryption_key.stdout }}"
-    {%- else +%}
-elasticsearch.hosts: [{% for host in kibana_elasticsearch_hosts %}"http://{{ host }}:{{ elasticstack_elasticsearch_http_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
-    {%- endif %}
-{% endif +%}
+{% if "localhost" in kibana_elasticsearch_hosts %}
+elasticsearch.ssl.verificationMode: certificate
+{% endif %}
+{% endif %}
+xpack.security.encryptionKey: {{ (kibana_encryption_key if kibana_encryption_key | length > 0 else __kibana_encryption_key.stdout) | to_json }}
+xpack.encryptedSavedObjects.encryptionKey: {{ (kibana_saved_objects_encryption_key if kibana_saved_objects_encryption_key | length > 0 else __kibana_savedobjects_encryption_key.stdout) | to_json }}
 
 {% if kibana_tls | bool %}
 server.ssl.enabled: true

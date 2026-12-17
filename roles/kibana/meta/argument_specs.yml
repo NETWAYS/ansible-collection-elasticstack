@@ -46,14 +46,6 @@ argument_specs:
           elasticstack_elasticsearch_group_name, picked by elasticstack_address_mode and
           elasticstack_node_address, or with localhost if that group does not exist.
 
-      kibana_security:
-        type: bool
-        default: true
-        description: >-
-          Enable X-Pack security: connect to Elasticsearch over HTTPS with
-          authentication and set up the encryption keys. Only effective in a full
-          stack setup.
-
       kibana_sniff_on_start:
         type: bool
         default: false
@@ -68,13 +60,36 @@ argument_specs:
         type: str
         description: Interval between sniffing attempts (elasticsearch.sniffInterval, in milliseconds). Unset by default.
 
+      # ----- Encryption keys -----
+      kibana_encryption_key:
+        type: str
+        default: ""
+        description: >-
+          Key Kibana encrypts the login sessions with (xpack.security.encryptionKey), at least 32
+          characters. All Kibana instances need the same key. Leave it empty to let the role
+          create it: in a full stack once on elasticstack_ca_host in elasticstack_ca_dir,
+          otherwise once on the first host of the inventory group named in
+          elasticstack_kibana_group_name in /etc/kibana. A created key lives only in that file.
+          When the key changes, all users have to log in again.
+
+      kibana_saved_objects_encryption_key:
+        type: str
+        default: ""
+        description: >-
+          Key Kibana encrypts secrets in saved objects with, such as the credentials of
+          connectors (xpack.encryptedSavedObjects.encryptionKey), at least 32 characters. All
+          Kibana instances need the same key. Leave it empty to let the role create it like
+          kibana_encryption_key. Do not change it, Kibana cannot read the secrets it encrypted
+          with an earlier key. Set it when the host that keeps the created key may be rebuilt.
+
       # ----- Kibana server TLS -----
       kibana_tls:
         type: bool
         default: true
         description: >-
           Enable TLS on the Kibana server itself (server.ssl), for browsers and API clients
-          such as the Beats. When elasticstack_full_stack and kibana_security are true and
+          such as the Beats. With false, browser logins and the credentials the Beats send in
+          setup.kibana go over plain http. When elasticstack_full_stack is true and
           kibana_tls_cert and kibana_tls_key are empty, Kibana uses the certificate the role
           creates from the stack CA (ansible_hostname-kibana.p12). Otherwise set kibana_tls_cert
           and kibana_tls_key, or set kibana_tls to false to serve plain http. In a full stack the

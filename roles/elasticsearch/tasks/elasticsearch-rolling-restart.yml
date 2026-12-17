@@ -4,7 +4,7 @@
 # and the next task fails in every later restart. Keep this task first.
 - name: Enable shard allocation for the cluster
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
     method: PUT
     body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
     body_format: json
@@ -20,7 +20,7 @@
 # its last active copy
 - name: Wait for cluster health to return to green
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
     method: GET
     user: elastic
     password: "{{ __elasticstack_password }}"
@@ -34,7 +34,7 @@
 # useless I/O because the node comes back. Primaries stay allowed, so new indices still work.
 - name: Disable shard allocation for the cluster
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
     method: PUT
     body: '{ "persistent": { "cluster.routing.allocation.enable": "primaries" }}'
     body_format: json
@@ -46,7 +46,7 @@
 # stop the run.
 - name: Flush the indices to speed up the shard recovery
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_flush"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_flush"
     method: POST
     user: elastic
     password: "{{ __elasticstack_password }}"
@@ -104,7 +104,7 @@
     -u elastic:{{ __elasticstack_password }}
     -s
     -m 2
-    '{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name'
+    'https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name'
     | grep
     -E
     '^{{ elasticsearch_nodename }}$'
@@ -117,7 +117,7 @@
 # The node is back, the cluster can allocate its replicas again
 - name: Enable shard allocation for the cluster
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings"
     method: PUT
     body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
     body_format: json
@@ -132,7 +132,7 @@
 # Yellow is enough here, the next node waits for green before it goes down
 - name: Wait for cluster health to return to yellow or green
   ansible.builtin.uri:
-    url: "{{ elasticsearch_http_protocol }}://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
     method: GET
     user: elastic
     password: "{{ __elasticstack_password }}"

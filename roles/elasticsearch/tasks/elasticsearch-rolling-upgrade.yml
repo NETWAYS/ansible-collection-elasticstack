@@ -1,9 +1,5 @@
 ---
 
-- name: Set connection protocol to https
-  ansible.builtin.set_fact:
-    elasticsearch_http_protocol: "https"
-
 - name: Check for running Elasticsearch service
   ansible.builtin.systemd:
     name: elasticsearch

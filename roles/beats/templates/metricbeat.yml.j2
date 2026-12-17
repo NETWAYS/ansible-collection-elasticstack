@@ -45,9 +45,11 @@ output.logstash:
   ssl.enabled: true
   ssl.certificate_authorities: ["{{ beats_tls_cacert }}"]
   ssl.verification_mode: full
+{% if beats_tls_cert | length > 0 %}
   ssl.key: {{ beats_tls_key }}
   ssl.key_passphrase: {{ beats_tls_key_passphrase }}
   ssl.certificate: {{ beats_tls_cert }}
+{% endif %}
 {% endif %}
 {% endif %}
 

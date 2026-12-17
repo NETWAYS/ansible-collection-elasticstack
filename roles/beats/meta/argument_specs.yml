@@ -251,11 +251,11 @@ argument_specs:
         type: bool
         default: true
         description: >-
-          Ship to Logstash over TLS. The Beats present the client certificate beats_tls_cert with
-          the key beats_tls_key and check the certificate of Logstash, including the host name,
-          against beats_tls_cacert. Logstash needs the same setting in logstash_beats_tls. In a
+          Ship to Logstash over TLS. The Beats check the certificate of Logstash, including the
+          host name, against beats_tls_cacert and present the client certificate beats_tls_cert
+          with the key beats_tls_key. Logstash needs the same setting in logstash_beats_tls. In a
           full stack the role creates the certificate and the key. With elasticstack_full_stack
-          false the three files have to exist on the Beats hosts when a Beat ships to Logstash,
+          false the files have to exist on the Beats hosts when a Beat ships to Logstash,
           otherwise the role stops. Set it to false for a Logstash that takes the Beats without
           TLS.
 
@@ -273,12 +273,19 @@ argument_specs:
       beats_tls_key:
         type: str
         default: "{{ beats_ca_dir | default('') }}/{{ inventory_hostname }}-beats.key"
-        description: Path to the Beats private key. Defaults under beats_ca_dir; set it to bring your own.
+        description: >-
+          Path to the Beats private key. Defaults under beats_ca_dir; set it to bring your own.
+          Not used when beats_tls_cert is empty. If it is empty while beats_tls_cert is set, the
+          role stops when a Beat ships to Logstash.
 
       beats_tls_cert:
         type: str
         default: "{{ beats_ca_dir | default('') }}/{{ inventory_hostname }}-beats.crt"
-        description: Path to the Beats certificate. Defaults under beats_ca_dir; set it to bring your own.
+        description: >-
+          Path to the Beats certificate, the client certificate for TLS to Logstash. Defaults
+          under beats_ca_dir; set it to bring your own. Set it to "" to ship without a client
+          certificate, to a Logstash with logstash_beats_tls_client_authentication optional or
+          none.
 
       beats_tls_cacert:
         type: str

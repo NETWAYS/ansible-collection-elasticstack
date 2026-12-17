@@ -7,11 +7,12 @@ It works with the standard Elastic Stack packages and with Elastic's OSS variant
 ## Requirements
 
 * The `community.general` collection.
-* Access to PyPI, or to a pip mirror set for example in `/etc/pip.conf`, if the role creates the Logstash writer role or user in Elasticsearch (`logstash_create_role`, `logstash_create_user`, full stack with security only). It installs version 8 of the `elasticsearch` Python library for that into `/opt/netways-elasticstack/venv`.
+* Access to PyPI, or to a pip mirror set for example in `/etc/pip.conf`, if the role creates the Logstash writer role or user in Elasticsearch (`logstash_create_role`, `logstash_create_user`, full stack only). It installs version 8 of the `elasticsearch` Python library for that into `/opt/netways-elasticstack/venv`.
 * `curl` on the target host.
 * `git` on the target host if you use git-based pipelines.
 * Redis if you use the default pipeline or other pipelines that talk to Redis (e.g. via the [`geerlingguy.redis`](https://galaxy.ansible.com/geerlingguy/redis) role).
 * The Elastic repositories configured: use the [`repos`](../repos/README.md) role or provide them yourself.
+* Without a full stack setup: for the default Beats input, the certificate `inventory_hostname-server.crt`, the unencrypted PKCS#8 key `inventory_hostname-pkcs8.key` and, unless `logstash_beats_tls_client_authentication` is `none`, the CA `ca.crt` in `logstash_certs_dir`, or `logstash_beats_tls: false` for Beats without TLS.
 
 ## Example
 
@@ -80,7 +81,8 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_beats_input`<br>**Type**: `bool`<br>**Default**: `true` | Create the default pipeline with a Beats input. |
 | `logstash_beats_input_congestion`<br>**Type**: `int` | Congestion threshold for the default Beats input pipeline: it stops writing to Redis once the buffer key holds more items than this value. Unset by default. |
 | `logstash_beats_timeout`<br>**Type**: `str` | Timeout for idle client connections on the Beats input (e.g. "60s"). Unset by default. |
-| `logstash_beats_tls`<br>**Type**: `bool` | Activate TLS on the Beats input pipeline. Unset by default, but enabled automatically in a full stack setup unless overridden. |
+| `logstash_beats_tls`<br>**Type**: `bool`<br>**Default**: `true` | Take the connections of the Beats over TLS. Logstash presents the certificate inventory_hostname-server.crt with the key inventory_hostname-pkcs8.key and checks the certificates of the Beats against ca.crt, all in logstash_certs_dir (see logstash_beats_tls_client_authentication). The Beats need the same setting in beats_logstash_tls. In a full stack the role creates the files. With elasticstack_full_stack false they have to exist, the key as unencrypted PKCS#8, otherwise the role stops. Set it to false to take the Beats without TLS. |
+| `logstash_beats_tls_client_authentication`<br>**Type**: `str`<br>**Default**: `"required"`<br>**Choices**: `required`, `optional`, `none` | Whether Logstash asks the Beats for a client certificate when logstash_beats_tls is true. required takes only Beats with a certificate signed by ca.crt. optional checks the certificate of a Beat that presents one and also takes Beats without one. none asks for no certificate and needs no ca.crt. For Beats without a client certificate set beats_tls_cert to "" in the beats role. |
 | `logstash_input_queue_type`<br>**Type**: `str`<br>**Default**: `"memory"`<br>**Choices**: `memory`, `persisted` | Queue type for the default Beats input pipeline. Use "persisted" for an on-disk persistent queue. |
 | `logstash_input_queue_max_bytes`<br>**Type**: `str`<br>**Default**: `"1gb"` | Maximum queue size for the default Beats input pipeline. |
 | `logstash_forwarder_queue_type`<br>**Type**: `str`<br>**Default**: `"memory"`<br>**Choices**: `memory`, `persisted` | Queue type for the default Elasticsearch forwarder pipeline. Use "persisted" for an on-disk persistent queue. |
@@ -100,7 +102,6 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_sniffing`<br>**Type**: `bool`<br>**Default**: `false` | Enable sniffing for additional Elasticsearch nodes. |
 | `logstash_sniffing_delay`<br>**Type**: `str` | Seconds to wait between sniffing attempts. Unset by default. |
 | `logstash_sniffing_path`<br>**Type**: `str` | HTTP path used for the sniffing requests. Unset by default. |
-| `logstash_security`<br>**Type**: `bool` | Connect to Elasticsearch with TLS and credentials, and create the Logstash certificates and the Logstash user. Only effective in a full stack, where it is enabled automatically. |
 | `logstash_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"LogstashChangeMe"` | Passphrase for the generated Logstash certificates. |
 | `logstash_certs_dir`<br>**Type**: `str`<br>**Default**: `"/etc/logstash/certs"` | Directory holding the Logstash certificates. Used to build several file paths. |
 | `logstash_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |

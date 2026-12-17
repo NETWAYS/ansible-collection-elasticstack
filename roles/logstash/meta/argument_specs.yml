@@ -212,9 +212,29 @@ argument_specs:
 
       logstash_beats_tls:
         type: bool
+        default: true
         description: >-
-          Activate TLS on the Beats input pipeline. Unset by default, but enabled
-          automatically in a full stack setup unless overridden.
+          Take the connections of the Beats over TLS. Logstash presents the certificate
+          inventory_hostname-server.crt with the key inventory_hostname-pkcs8.key and checks
+          the certificates of the Beats against ca.crt, all in logstash_certs_dir (see
+          logstash_beats_tls_client_authentication). The Beats need the same setting in
+          beats_logstash_tls. In a full stack the role creates the files. With
+          elasticstack_full_stack false they have to exist, the key as unencrypted PKCS#8,
+          otherwise the role stops. Set it to false to take the Beats without TLS.
+
+      logstash_beats_tls_client_authentication:
+        type: str
+        default: required
+        choices:
+          - required
+          - optional
+          - none
+        description: >-
+          Whether Logstash asks the Beats for a client certificate when logstash_beats_tls is
+          true. required takes only Beats with a certificate signed by ca.crt. optional checks
+          the certificate of a Beat that presents one and also takes Beats without one. none
+          asks for no certificate and needs no ca.crt. For Beats without a client certificate
+          set beats_tls_cert to "" in the beats role.
 
       logstash_input_queue_type:
         type: str
@@ -331,13 +351,6 @@ argument_specs:
         description: HTTP path used for the sniffing requests. Unset by default.
 
       # ----- Security: certificates -----
-      logstash_security:
-        type: bool
-        description: >-
-          Connect to Elasticsearch with TLS and credentials, and create the
-          Logstash certificates and the Logstash user. Only effective in a full
-          stack, where it is enabled automatically.
-
       logstash_tls_key_passphrase:
         type: str
         default: LogstashChangeMe

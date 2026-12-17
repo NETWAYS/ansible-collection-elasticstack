@@ -40,6 +40,9 @@
     elasticstack_release: "{{ lookup('env', 'ELASTIC_RELEASE') | int}}"
     elasticstack_full_stack: false
     elasticstack_no_log: false
+    # prepare.yml creates only a certificate and a key, no CA. The scenario tests TLS without
+    # client certificates, the full stack scenario tests it with them.
+    logstash_beats_tls_client_authentication: none
   tasks:
     - name: "Include Elastics repos role"
       ansible.builtin.include_role:

@@ -12,6 +12,13 @@
       ansible.builtin.wait_for:
         port: "{{ elasticstack_beats_port }}"
 
+    # Q ends s_client after the handshake
+    - name: Check that the Beats input takes TLS without a client certificate
+      ansible.builtin.command:
+        cmd: openssl s_client -connect localhost:{{ elasticstack_beats_port }} -brief
+        stdin: Q
+      changed_when: false
+
     - name: Check syslog pipeline directory exists
       ansible.builtin.stat:
         path: /etc/logstash/conf.d/syslog

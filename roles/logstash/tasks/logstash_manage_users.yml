@@ -1,0 +1,72 @@
+---
+
+- name: Check the length of logstash user password
+  ansible.builtin.fail:
+    msg: logstash user password must be at least 6 characters long.
+  when: logstash_user_password | length < 6
+
+- name: Fetch Elastic password # noqa: risky-shell-pipe
+  ansible.builtin.shell: >
+    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+    grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
+    awk {' print $4 '}
+  register: __logstash_elastic_password
+  changed_when: false
+  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  no_log: "{{ elasticstack_no_log }}"
+  tags:
+    - configuration
+    - logstash_configuration
+
+- name: Install the elasticsearch Python library for the two tasks below
+  when: logstash_create_role | bool or logstash_create_user | bool
+  block:
+    # The pip module needs packaging in the system Python, and python3 -m venv needs
+    # python3-venv on Debian and Ubuntu
+    - name: Install the packages its virtual environment needs
+      ansible.builtin.package:
+        name: "{{ ['python3-packaging'] + (['python3-venv'] if ansible_os_family == 'Debian' else []) }}"
+
+    # The two modules need version 8 of the library. The distribution packages are version 7
+    # on Ubuntu 22.04 and EL 9 and version 9 on newer releases.
+    - name: Install the elasticsearch Python library into its own virtual environment
+      ansible.builtin.pip:
+        name: "elasticsearch>=8,<9"
+        virtualenv: "{{ _logstash_python_venv_dir }}"
+        virtualenv_command: "{{ ansible_python.executable }} -m venv"
+
+- name: Create logstash role {{ logstash_role_name }}
+  netways.elasticstack.elasticsearch_role:
+    name: "{{ logstash_role_name }}"
+    cluster: "{{ logstash_role_cluster_privileges }}"
+    indicies:
+      - names: "{{ logstash_role_indicies_names }}"
+        privileges: "{{ logstash_role_indicies_privileges }}"
+    state: present
+    host: "https://{{ hostvars[elasticstack_ca_host].ansible_default_ipv4.address }}:{{ elasticstack_elasticsearch_http_port }}"
+    auth_user: elastic
+    auth_pass: "{{ __logstash_elastic_password.stdout }}"
+    verify_certs: true
+    ca_certs: "{{ logstash_certs_dir }}/ca.crt"
+  vars:
+    ansible_python_interpreter: "{{ _logstash_python_venv_dir }}/bin/python"
+  when: logstash_create_role | bool
+
+- name: Create logstash user {{ logstash_user_name }}
+  netways.elasticstack.elasticsearch_user:
+    name: "{{ logstash_user_name }}"
+    fullname: "{{ logstash_user_fullname }}"
+    password: "{{ logstash_user_password }}"
+    email: "{{ logstash_user_email }}"
+    roles:
+      - "{{ logstash_role_name }}"
+    enabled: true
+    state: present
+    host: "https://{{ hostvars[elasticstack_ca_host].ansible_default_ipv4.address }}:{{ elasticstack_elasticsearch_http_port }}"
+    auth_user: elastic
+    auth_pass: "{{ __logstash_elastic_password.stdout }}"
+    verify_certs: true
+    ca_certs: "{{ logstash_certs_dir }}/ca.crt"
+  vars:
+    ansible_python_interpreter: "{{ _logstash_python_venv_dir }}/bin/python"
+  when: logstash_create_user | bool

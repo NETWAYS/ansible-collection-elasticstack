@@ -47,7 +47,6 @@
   when:
     - logstash_security is undefined or elasticstack_security | bool
     - elasticstack_full_stack | bool
-    - elasticstack_variant == "elastic"
   tags: always
 
 - name: Construct exact name of Logstash package
@@ -115,7 +114,6 @@
   when:
     - elasticstack_full_stack | bool
     - logstash_security is defined and logstash_security | bool
-    - elasticstack_variant == "elastic"
   tags:
     - certificates
     - renew_ca

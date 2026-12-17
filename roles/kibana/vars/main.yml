@@ -6,5 +6,4 @@ _kibana_tls_generated: >-
      and kibana_tls_cert | length == 0
      and kibana_tls_key | length == 0
      and elasticstack_full_stack | default(false) | bool
-     and kibana_security | bool
-     and elasticstack_variant == 'elastic' }}
+     and kibana_security | bool }}

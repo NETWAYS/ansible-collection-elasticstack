@@ -1,6 +1,6 @@
 # Ansible Collection Elasticstack
 
-This collection installs and manages the Elastic Stack. It provides roles for every component of the Stack, and it can install either the default Elastic distribution or the Apache-licensed OSS packages.
+This collection installs and manages the Elastic Stack. It provides roles for every component of the Stack. For Logstash and the Beats it can install the Apache-licensed OSS packages instead of the default Elastic distribution.
 
 Every role can be used on its own or together with the others. Running a single role against an existing or external cluster works, but a few of those paths are still incomplete. See the open issues for details.
 

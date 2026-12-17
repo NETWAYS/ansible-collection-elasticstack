@@ -49,9 +49,6 @@ beats_filebeat_journald_inputs:
   everything:
     id: everything
 
-beats_filebeat_docker: false
-beats_filebeat_docker_ids: "*"
-
 beats_filebeat_loadbalance: true
 
 beats_filebeat_mysql_slowlog_input: false

@@ -1,13 +1,13 @@
 # Ansible Role: Elasticsearch
 
-Installs and configures [Elasticsearch](https://www.elastic.co/elasticsearch) on Linux systems. The role manages `elasticsearch.yml` and the JVM configuration (heap and options). With security enabled (the default) it creates a self-signed CA and a certificate for each node, enables transport and HTTP TLS, manages the keystore, and generates the initial passwords; the same CA is reused by the Logstash, Kibana and Beats roles for their own certificates. It configures cluster discovery for single- or multi-node setups and upgrades the nodes one at a time when you raise `elasticstack_version`.
+Installs and configures [Elasticsearch](https://www.elastic.co/elasticsearch) on Linux systems. The role manages `elasticsearch.yml` and the JVM configuration (heap and options). It creates a self-signed CA and a certificate for each node, enables transport and HTTP TLS, manages the keystore, and generates the initial passwords; the same CA is reused by the Logstash, Kibana and Beats roles for their own certificates. It configures cluster discovery for single- or multi-node setups and upgrades the nodes one at a time when you raise `elasticstack_version`.
 
-The OSS variant is only available up to Elastic Stack 7; from release 8 on only the default `elastic` variant exists, and security is required.
+Elasticsearch has no OSS package; with `elasticstack_variant: oss` the role stops.
 
 ## Requirements
 
 * The Elastic repositories configured: use the [`repos`](../repos/README.md) role or provide them yourself.
-* For the default security setup the role generates certificates with the bundled `elasticsearch-certutil` and `openssl`. The required Python library `cryptography` is installed for you by the shared `elasticstack` role.
+* The role generates the certificates with the bundled `elasticsearch-certutil` and `openssl`. The required Python library `cryptography` is installed for you by the shared `elasticstack` role.
 
 ## Example
 
@@ -57,14 +57,11 @@ Run only parts of the role with `--tags`:
 | `elasticsearch_transport_port`<br>**Type**: `int` | Port for inter-node transport communication (transport.port). Unset by default. |
 | `elasticsearch_seed_hosts`<br>**Type**: `list` of `str` | Seed hosts for cluster discovery (discovery.seed_hosts). Overrides the list the role builds from the elasticsearch group. Unset by default. |
 | `elasticsearch_check_calculation`<br>**Type**: `bool`<br>**Default**: `false` | When true, Elasticsearch is not installed, configured, or started: the role runs only the node-role validation and then stops each host (meta: end_host). The validation derives each node's role (master/data/other) from elasticsearch_node_types, groups the nodes, and asserts an odd number of master-eligible nodes (required for a valid quorum). Requires elasticsearch_node_types. Useful as a pre-flight inventory/topology check (before scaling or in CI) without a full deployment. |
-| `elasticsearch_disable_systemcallfilterchecks`<br>**Type**: `bool`<br>**Default**: `false` | Disable the system call filter check (bootstrap.system_call_filter). Has a security impact and is only applied on Elastic Stack release 7. |
 | `elasticsearch_jna_workaround`<br>**Type**: `bool`<br>**Default**: `false` | Work around systems where JNA cannot load its native library. WARNING this rewrites the sysconfig/default file and overwrites ES_JAVA_OPTS. |
-| `elasticsearch_rolling_restart_enable`<br>**Type**: `bool`<br>**Default**: `true` | Restart the nodes one after the other when their configuration, certificates or JVM options change, so the cluster stays available. Before each node the role waits up to 25 minutes for a green cluster and allows only primary shards to be allocated, afterwards it waits until the node is back in the cluster. A single node restarts directly. Without security, and in the run that turns it on, all nodes restart at the same time. With false all nodes restart at the same time. Changes the nodes cannot take one after the other need this, for example a new elasticsearch_clustername, because a node only joins nodes with the same cluster name. |
-| `elasticsearch_security`<br>**Type**: `bool`<br>**Default**: `true` | Enable X-Pack security (transport TLS, keystore, CA and certificates). Required on Elastic Stack release 8 and later with the elastic variant. |
-| `elasticsearch_http_security`<br>**Type**: `bool`<br>**Default**: `true` | Enable TLS on the HTTP layer (xpack.security.http.ssl). Only effective when elasticsearch_security is enabled. |
+| `elasticsearch_rolling_restart_enable`<br>**Type**: `bool`<br>**Default**: `true` | Restart the nodes one after the other when their configuration, certificates or JVM options change, so the cluster stays available. Before each node the role waits up to 25 minutes for a green cluster and allows only primary shards to be allocated, afterwards it waits until the node is back in the cluster. A single node restarts directly. In the run that turns security on, all nodes restart at the same time. With false all nodes restart at the same time. Changes the nodes cannot take one after the other need this, for example a new elasticsearch_clustername, because a node only joins nodes with the same cluster name. |
+| `elasticsearch_http_security`<br>**Type**: `bool`<br>**Default**: `true` | Enable TLS on the HTTP layer (xpack.security.http.ssl). |
 | `elasticsearch_security_enrollment`<br>**Type**: `bool` | Control node/Kibana enrollment on a node autoconfigured for security (xpack.security.enrollment.enabled). Unset by default. |
-| `elasticsearch_ml_enabled`<br>**Type**: `bool`<br>**Default**: `true` | Enable Machine Learning (xpack.ml.enabled). Only applied with the elastic variant. |
-| `elasticsearch_monitoring_enabled`<br>**Type**: `bool`<br>**Default**: `true` | Enable X-Pack monitoring collection (xpack.monitoring.collection.enabled). Only applied on Elastic Stack release 7. |
+| `elasticsearch_ml_enabled`<br>**Type**: `bool`<br>**Default**: `true` | Enable Machine Learning (xpack.ml.enabled). |
 | `elasticsearch_bootstrap_pw`<br>**Type**: `str`<br>**Default**: `"PleaseChangeMe"` | Bootstrap password stored in the keystore. Only takes effect when Elasticsearch is initialised for the first time; later changes do not update it. |
 | `elasticsearch_http_protocol`<br>**Type**: `str`<br>**Default**: `"http"`<br>**Choices**: `http`, `https` | Protocol the role uses to talk to the Elasticsearch API. Set automatically to https once HTTP security is active. |
 | `elasticsearch_ssl_verification_mode`<br>**Type**: `str`<br>**Default**: `"full"`<br>**Choices**: `full`, `certificate`, `none` | How certificates presented by the other party are verified (xpack.security.transport.ssl.verification_mode). |

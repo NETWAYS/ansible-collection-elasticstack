@@ -15,6 +15,16 @@
     quiet: true
   tags: always
 
+- name: Check that the Elastic Stack release is 8 or later
+  ansible.builtin.assert:
+    that:
+      - elasticstack_release | int >= 8
+    fail_msg: >-
+      elasticstack_release is {{ elasticstack_release }}. The collection does not support releases
+      before 8.
+    quiet: true
+  tags: always
+
 - name: Include elasticstack role
   when: not hostvars[inventory_hostname]._elasticstack_role_imported | default(false) # Ensure the global meta role is only called once for each host
   block:

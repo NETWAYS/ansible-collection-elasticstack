@@ -7,8 +7,8 @@ _kibana_tls_generated: >-
      and kibana_tls_key | length == 0
      and elasticstack_full_stack | default(false) | bool }}
 
-# Host and directory for the encryption keys the role creates: the CA host in a full stack,
-# otherwise the first host of the Kibana group
+# Host and directory for the encryption keys the role creates. In a full stack this is the CA
+# host, otherwise the first host of the Kibana group.
 _kibana_encryption_keys_host: >-
   {{ elasticstack_ca_host if elasticstack_full_stack | default(false) | bool
      else groups[elasticstack_kibana_group_name] | default([]) | first | default('') }}

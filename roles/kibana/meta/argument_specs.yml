@@ -1,6 +1,6 @@
 ---
 # Role argument specification for the kibana role.
-# This is the single source of truth for the role's variables: Ansible validates
+# This is the single source of truth for the role's variables. Ansible validates
 # the supplied values against it at role start, and ansible-docsmith renders the
 # README variable reference and the comments in defaults/main.yml from it.
 #
@@ -67,8 +67,8 @@ argument_specs:
         description: >-
           Key Kibana encrypts the login sessions with (xpack.security.encryptionKey), at least 32
           characters. All Kibana instances need the same key. Leave it empty to let the role
-          create it: in a full stack once on elasticstack_ca_host in elasticstack_ca_dir,
-          otherwise once on the first host of the inventory group named in
+          create it. In a full stack the role creates it once on elasticstack_ca_host in
+          elasticstack_ca_dir, otherwise once on the first host of the inventory group named in
           elasticstack_kibana_group_name in /etc/kibana. A created key lives only in that file.
           When the key changes, all users have to log in again.
 

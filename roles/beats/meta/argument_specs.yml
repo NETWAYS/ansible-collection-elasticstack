@@ -1,6 +1,6 @@
 ---
 # Role argument specification for the beats role.
-# This is the single source of truth for the role's variables: Ansible validates
+# This is the single source of truth for the role's variables. Ansible validates
 # the supplied values against it at role start, and ansible-docsmith renders the
 # README variable reference and the comments in defaults/main.yml from it.
 #

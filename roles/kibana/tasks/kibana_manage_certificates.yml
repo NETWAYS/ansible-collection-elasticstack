@@ -140,7 +140,7 @@
     - renew_ca
     - renew_kibana_cert
 
-# argv (a list) instead of a folded string: avoids shlex.split() so passphrases with
+# argv (a list) instead of a folded string avoids shlex.split(), so passphrases with
 # arbitrary special characters (spaces, quotes, $, `, ...) are passed literally.
 - name: Create individual certificates for Kibana
   ansible.builtin.command:

@@ -39,6 +39,8 @@ logstash_pipelines:
 logstash_elasticsearch_output: true
 logstash_validate_after_inactivity: '300'
 logstash_beats_input: true
+logstash_beats_tls: true
+logstash_beats_tls_client_authentication: required
 logstash_input_queue_type: memory
 logstash_input_queue_max_bytes: 1gb
 logstash_forwarder_queue_type: memory

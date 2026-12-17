@@ -157,10 +157,7 @@
 - name: Check the files for TLS to Logstash
   ansible.builtin.stat:
     path: "{{ item }}"
-  loop:
-    - "{{ beats_tls_cert }}"
-    - "{{ beats_tls_key }}"
-    - "{{ beats_tls_cacert }}"
+  loop: "{{ ([beats_tls_cert, beats_tls_key] if beats_tls_cert | length > 0 else []) + [beats_tls_cacert] }}"
   register: __beats_logstash_tls_files
   when:
     - beats_logstash_tls | bool

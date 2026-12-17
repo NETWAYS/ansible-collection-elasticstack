@@ -24,14 +24,6 @@
         - groups[elasticstack_elasticsearch_group_name] is defined
       tags: always
 
-    - name: Activate TLS for Beats for full stack
-      ansible.builtin.set_fact:
-        logstash_beats_tls: true
-      when:
-        - logstash_beats_tls is undefined
-        - not elasticstack_override_beats_tls | bool
-      tags: always
-
 - name: Set Elasticsearch hosts to localhost if no other information available
   ansible.builtin.set_fact:
     logstash_elasticsearch:
@@ -39,14 +31,6 @@
   when:
     - logstash_elasticsearch is undefined
     - groups[elasticstack_elasticsearch_group_name] is undefined
-  tags: always
-
-- name: Enable security as default when in full stack mode
-  ansible.builtin.set_fact:
-    logstash_security: true
-  when:
-    - logstash_security is undefined or elasticstack_security | bool
-    - elasticstack_full_stack | bool
   tags: always
 
 - name: Construct exact name of Logstash package
@@ -77,6 +61,42 @@
   when:
     - ansible_os_family == "Debian"
   tags: always
+
+- name: Check the files for TLS from the Beats
+  ansible.builtin.stat:
+    path: "{{ logstash_certs_dir }}/{{ item }}"
+  loop: >-
+    {{ [inventory_hostname ~ '-server.crt', inventory_hostname ~ '-pkcs8.key']
+       + ([] if logstash_beats_tls_client_authentication == 'none' else ['ca.crt']) }}
+  register: __logstash_beats_tls_files
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
+- name: Check that Logstash has the files for TLS from the Beats
+  ansible.builtin.assert:
+    that: __logstash_beats_tls_missing | length == 0
+    fail_msg: >-
+      logstash_beats_tls is true, but these files are missing in {{ logstash_certs_dir }}:
+      {{ __logstash_beats_tls_missing | join(', ') }}. elasticstack_full_stack is false, so put
+      the files there or set logstash_beats_tls to false.
+    quiet: true
+  vars:
+    __logstash_beats_tls_missing: >-
+      {{ __logstash_beats_tls_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
 
 - name: Install Logstash - rpm - full stack
   ansible.builtin.package:
@@ -109,15 +129,17 @@
   when:
     - ansible_os_family == "Debian"
 
-- name: Import Logstash Security tasks
-  ansible.builtin.import_tasks: logstash-security.yml
-  when:
-    - elasticstack_full_stack | bool
-    - logstash_security is defined and logstash_security | bool
+- name: Import certificate tasks
+  ansible.builtin.import_tasks: logstash_manage_certificates.yml
+  when: elasticstack_full_stack | bool
   tags:
     - certificates
     - renew_ca
     - renew_logstash_cert
+
+- name: Import tasks for the Logstash role and user in Elasticsearch
+  ansible.builtin.import_tasks: logstash_manage_users.yml
+  when: elasticstack_full_stack | bool
 
 - name: Configure Logstash
   ansible.builtin.template:

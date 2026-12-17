@@ -1,0 +1,28 @@
+breaking_changes:
+  - The variable ``logstash_security`` is removed
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/529). In a full stack the
+    Elasticsearch output always uses TLS, the CA and the credentials of ``logstash_user_name``, and
+    the role always creates the certificates and the user. With ``elasticstack_full_stack`` set to
+    ``false`` the output stays as it is.
+  - The variable ``logstash_beats_tls`` defaults to ``true`` and no longer depends on
+    ``elasticstack_override_beats_tls``. With ``elasticstack_full_stack`` set to ``false`` the Beats
+    input took the Beats without TLS before. Now ``inventory_hostname-server.crt``,
+    ``inventory_hostname-pkcs8.key`` and ``ca.crt`` have to exist in ``logstash_certs_dir``, or
+    ``logstash_beats_tls`` has to be ``false``. The Beats need the same setting in
+    ``beats_logstash_tls``.
+  - The Beats input and the Elasticsearch output use the current SSL option names
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/589). They came with
+    Logstash 8.8, older versions do not know them.
+minor_changes:
+  - The new variable ``logstash_beats_tls_client_authentication`` (``required``, ``optional`` or
+    ``none``, default ``required``) sets whether the Beats input asks the Beats for a client
+    certificate.
+  - The Beats send ``ssl.certificate`` and ``ssl.key`` to Logstash only when ``beats_tls_cert`` is
+    not empty. With ``beats_tls_cert`` set to ``""`` they ship without a client certificate.
+  - The tags ``certificates``, ``renew_ca`` and ``renew_logstash_cert`` no longer run the tasks that
+    create the Logstash role and user in Elasticsearch.
+bugfixes:
+  - With Logstash 9 the default pipelines did not start in a full stack, because the templates
+    wrote SSL options that Logstash 9 removed (``ssl``, ``ssl_verify_mode`` and
+    ``ssl_peer_metadata`` in the Beats input, ``ssl``, ``cacert``, ``keystore`` and
+    ``keystore_password`` in the Elasticsearch output).

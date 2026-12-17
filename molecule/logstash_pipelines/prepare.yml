@@ -19,7 +19,29 @@
           - procps
           - curl
           - git
+          - openssl
         update_cache: yes
+
+    - name: Create the directory for the certificate of the Beats input
+      ansible.builtin.file:
+        path: /etc/logstash/certs
+        state: directory
+        mode: "0755"
+
+    - name: Create a self-signed certificate for the Beats input
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost
+          -addext subjectAltName=DNS:localhost
+          -keyout /etc/logstash/certs/{{ inventory_hostname }}-pkcs8.key
+          -out /etc/logstash/certs/{{ inventory_hostname }}-server.crt
+        creates: /etc/logstash/certs/{{ inventory_hostname }}-server.crt
+
+    # openssl writes the key readable only for root, Logstash runs as the user logstash
+    - name: Let Logstash read the key
+      ansible.builtin.file:
+        path: /etc/logstash/certs/{{ inventory_hostname }}-pkcs8.key
+        mode: "0644"
 
     #- name: Create Logstash directory
     #  ansible.builtin.file:

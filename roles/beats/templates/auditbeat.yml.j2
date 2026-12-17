@@ -10,6 +10,8 @@ auditbeat.modules:
   - /usr/sbin
   - /etc
   recursive: true
+{# The system module is x-pack code. The OSS build of Auditbeat does not have it and exits at start. #}
+{% if elasticstack_variant == "elastic" %}
 - module: system
   datasets:
     - package # Installed, updated, and removed packages
@@ -27,6 +29,7 @@ auditbeat.modules:
   user.detect_password_changes: true
   login.wtmp_file_pattern: /var/log/wtmp*
   login.btmp_file_pattern: /var/log/btmp*
+{% endif %}
 
 setup.template.settings:
   index.number_of_shards: 1

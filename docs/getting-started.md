@@ -103,7 +103,7 @@ The `collections` entry only makes the short role names resolvable. It is per pl
 
 Passwords for the built-in users are generated on the CA host during the first run. They are printed while they are generated and stored in the file that `elasticstack_initial_passwords` points to, by default `/usr/share/elasticsearch/initial_passwords`.
 
-Elasticsearch always runs with security. In a full stack, `elasticstack_security` (default `true`) also connects Logstash and the Beats with TLS and credentials. `elasticstack_override_beats_tls: true` turns this off for the Beats: Logstash takes their connections without TLS, the collection creates no Beats certificates, and the Beats reach Elasticsearch over http and Kibana without credentials. Elasticsearch keeps its security, so the Beats can then only send to Logstash.
+Elasticsearch always runs with security. In a full stack Kibana, Logstash and the Beats connect to it over https with the CA of the collection and credentials. The Beats send to Logstash over TLS with a client certificate. Set `beats_logstash_tls` and `logstash_beats_tls` to `false` to turn TLS off for this connection.
 
 ## Seeing what the tasks do
 

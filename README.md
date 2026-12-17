@@ -28,10 +28,6 @@ Ansible collections, both are declared as dependencies and installed for you whe
 * `community.general`, for the `zypper` modules on SUSE hosts and the Logstash plugin module
 * `community.crypto`, used by the beats role to check when a certificate expires
 
-Python libraries on the control node:
-
-* `passlib`, unless you disable password hashing for the Logstash user and you want to use the logstash role. Install it with `pip`.
-
 Python libraries on the target hosts:
 
 * `elasticsearch`, version 8, for the `elasticsearch_role` and `elasticsearch_user` modules. Version 8 works with Elasticsearch 8 and 9. The logstash role installs it into its own virtual environment on the Logstash host, `/opt/netways-elasticstack/venv`, so that host needs access to PyPI or to a pip mirror, for example set in `/etc/pip.conf`. If you call the modules in your own playbooks, install version 8 on the host they run on.

@@ -2,6 +2,5 @@ ansible-lint
 molecule
 molecule-plugins[docker]
 pytest
-passlib
 docker>=7.1.0
 requests>=2.32.2

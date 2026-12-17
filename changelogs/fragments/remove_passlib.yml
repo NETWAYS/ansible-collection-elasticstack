@@ -1,0 +1,3 @@
+trivial:
+  - The READMEs no longer list ``passlib`` as a requirement and it is removed from
+    ``requirements-test.txt``. Nothing in the collection uses it.

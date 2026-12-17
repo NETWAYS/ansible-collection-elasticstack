@@ -22,3 +22,10 @@
         curl -s -o /dev/null -w '%{http_code}'
         --cacert /etc/ssl/kibana-test.crt https://localhost:{{ elasticstack_kibana_port }}/api/status
       changed_when: false
+
+    - name: Check that kibana.yml has both encryption keys
+      ansible.builtin.command: >-
+        grep -cE '^xpack\.(security|encryptedSavedObjects)\.encryptionKey: ".{32,}"$' /etc/kibana/kibana.yml
+      register: __kibana_encryption_keys_count
+      changed_when: false
+      failed_when: __kibana_encryption_keys_count.stdout != "2"

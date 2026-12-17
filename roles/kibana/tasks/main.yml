@@ -82,16 +82,27 @@
   when:
     - ansible_os_family == "Debian"
 
-- name: Import security related tasks
-  ansible.builtin.import_tasks: kibana-security.yml
-  when:
-    - elasticstack_full_stack is defined
-    - elasticstack_full_stack | bool
-    - kibana_security | bool
+- name: Import certificate tasks
+  ansible.builtin.import_tasks: kibana_manage_certificates.yml
+  when: elasticstack_full_stack | bool
   tags:
     - certificates
     - renew_ca
     - renew_kibana_cert
+
+- name: Fetch Kibana password # noqa: risky-shell-pipe
+  ansible.builtin.shell: >
+    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
+    grep "PASSWORD kibana_system " {{ elasticstack_initial_passwords }} |
+    awk {' print $4 '}
+  register: __kibana_system_password
+  changed_when: false
+  no_log: "{{ elasticstack_no_log }}"
+  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  when: elasticstack_full_stack | bool
+
+- name: Import the tasks for the encryption keys
+  ansible.builtin.import_tasks: kibana_encryption_keys.yml
 
 - name: Create directory for logging if file logging is activated
   ansible.builtin.file:
@@ -109,9 +120,8 @@
       - kibana_tls_key | length > 0
     fail_msg: >-
       kibana_tls is true, so Kibana needs a certificate and a key. The role creates them only when
-      elasticstack_full_stack and kibana_security are true and neither kibana_tls_cert nor
-      kibana_tls_key is set. Otherwise set both kibana_tls_cert and kibana_tls_key, or set
-      kibana_tls to false.
+      elasticstack_full_stack is true and neither kibana_tls_cert nor kibana_tls_key is set.
+      Otherwise set both kibana_tls_cert and kibana_tls_key, or set kibana_tls to false.
     quiet: true
   when:
     - kibana_tls | bool
@@ -164,8 +174,8 @@
 
     # An open port only means Kibana is starting; /api/status returns 503 ("not
     # ready yet") until it is fully up, so downstream consumers (e.g. Beats
-    # dashboard setup) must not race it. Poll unauthenticated: a ready Kibana
-    # answers 200 (anonymous status allowed) or 401 (auth required but server up)
+    # dashboard setup) must not race it. The poll sends no credentials. A ready
+    # Kibana answers 200 (anonymous status allowed) or 401 (auth required but server up)
     # depending on status.allowAnonymous and the version. Treat both as ready.
     - name: Wait for Kibana API to be ready
       ansible.builtin.uri:

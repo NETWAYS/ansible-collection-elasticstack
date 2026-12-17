@@ -1,9 +1,15 @@
 ---
 # Kibana serves the certificate that the role creates from the stack CA, when it uses TLS and no
-# own certificate is set. The role creates it only then, in a full stack with kibana_security.
+# own certificate is set. The role creates it only then, in a full stack.
 _kibana_tls_generated: >-
   {{ kibana_tls | bool
      and kibana_tls_cert | length == 0
      and kibana_tls_key | length == 0
-     and elasticstack_full_stack | default(false) | bool
-     and kibana_security | bool }}
+     and elasticstack_full_stack | default(false) | bool }}
+
+# Host and directory for the encryption keys the role creates. In a full stack this is the CA
+# host, otherwise the first host of the Kibana group.
+_kibana_encryption_keys_host: >-
+  {{ elasticstack_ca_host if elasticstack_full_stack | default(false) | bool
+     else groups[elasticstack_kibana_group_name] | default([]) | first | default('') }}
+_kibana_encryption_keys_dir: "{{ elasticstack_ca_dir if elasticstack_full_stack | default(false) | bool else '/etc/kibana' }}"

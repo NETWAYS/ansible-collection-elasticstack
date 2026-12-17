@@ -275,7 +275,8 @@ argument_specs:
         default: "{{ beats_ca_dir | default('') }}/{{ inventory_hostname }}-beats.key"
         description: >-
           Path to the Beats private key. Defaults under beats_ca_dir; set it to bring your own.
-          Not used when beats_tls_cert is empty.
+          Not used when beats_tls_cert is empty. If it is empty while beats_tls_cert is set, the
+          role stops when a Beat ships to Logstash.
 
       beats_tls_cert:
         type: str

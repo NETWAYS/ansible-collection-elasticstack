@@ -18,7 +18,8 @@ minor_changes:
     ``none``, default ``required``) sets whether the Beats input asks the Beats for a client
     certificate.
   - The Beats send ``ssl.certificate`` and ``ssl.key`` to Logstash only when ``beats_tls_cert`` is
-    not empty. With ``beats_tls_cert`` set to ``""`` they ship without a client certificate.
+    not empty. With ``beats_tls_cert`` set to ``""`` they ship without a client certificate. With
+    ``beats_tls_cert`` set and ``beats_tls_key`` empty the role stops.
   - The tags ``certificates``, ``renew_ca`` and ``renew_logstash_cert`` no longer run the tasks that
     create the Logstash role and user in Elasticsearch.
 bugfixes:

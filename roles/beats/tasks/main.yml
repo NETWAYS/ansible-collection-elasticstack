@@ -154,6 +154,38 @@
     - beats_auditbeat_configuration
     - beats_metricbeat_configuration
 
+- name: Check that the Beats have the key to their client certificate
+  ansible.builtin.assert:
+    that: beats_tls_key | length > 0
+    fail_msg: >-
+      {{ item.variable }} is set to "logstash" and beats_tls_cert is set, but beats_tls_key is
+      empty. Set beats_tls_key to the key of the client certificate, or set beats_tls_cert to ""
+      to ship to Logstash without a client certificate.
+    quiet: true
+  loop:
+    - variable: beats_filebeat_output
+      enabled: "{{ beats_filebeat }}"
+      output: "{{ beats_filebeat_output.type | default(beats_filebeat_output) }}"
+    - variable: beats_auditbeat_output
+      enabled: "{{ beats_auditbeat }}"
+      output: "{{ beats_auditbeat_output.type | default(beats_auditbeat_output) }}"
+    - variable: beats_metricbeat_output
+      enabled: "{{ beats_metricbeat }}"
+      output: "{{ beats_metricbeat_output.type | default(beats_metricbeat_output) }}"
+  loop_control:
+    label: "{{ item.variable }}"
+  when:
+    - beats_logstash_tls | bool
+    - beats_tls_cert | length > 0
+    - item.enabled | bool
+    - item.output == 'logstash'
+  tags:
+    - configuration
+    - beats_configuration
+    - beats_filebeat_configuration
+    - beats_auditbeat_configuration
+    - beats_metricbeat_configuration
+
 - name: Check the files for TLS to Logstash
   ansible.builtin.stat:
     path: "{{ item }}"

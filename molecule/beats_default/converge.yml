@@ -12,6 +12,10 @@
     elasticstack_full_stack: false
     beats_logstash_hosts:
       - localhost
+    # Created in prepare.yml
+    beats_tls_cert: /etc/ssl/beats-test.crt
+    beats_tls_key: /etc/ssl/beats-test.key
+    beats_tls_cacert: /etc/ssl/beats-test.crt
     elasticsearch_jna_workaround: true
     elasticstack_release: "{{ lookup('env', 'ELASTIC_RELEASE') | int}}"
     elasticstack_no_log: false

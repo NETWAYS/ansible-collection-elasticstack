@@ -18,6 +18,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'roles/*/tasks/*security*.yml'
+      - 'roles/*/tasks/*_manage_certificates.yml'
       - 'roles/*/handlers/**'
       - 'roles/elasticstack/**'
       - '!roles/**/*.md'

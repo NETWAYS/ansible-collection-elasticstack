@@ -1,6 +1,5 @@
 ---
 # defaults file for beats
-beats_security: false
 beats_filebeat: true
 beats_auditbeat: false
 beats_metricbeat: false
@@ -10,6 +9,7 @@ beats_loglevel: info
 
 # Use TLS without Elastic X-Pack #
 
+beats_logstash_tls: true
 beats_tls_key: "{{ beats_ca_dir | default('') }}/{{ inventory_hostname }}-beats.key"
 beats_tls_cert: "{{ beats_ca_dir | default('') }}/{{ inventory_hostname }}-beats.crt"
 beats_tls_cacert: "{{ beats_ca_dir | default('') }}/ca.crt"

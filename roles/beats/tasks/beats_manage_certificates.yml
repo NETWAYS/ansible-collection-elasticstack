@@ -3,6 +3,7 @@
   ansible.builtin.stat:
     path: "{{ beats_ca_dir }}/{{ inventory_hostname }}-beats.crt"
   register: beats_cert_exists
+  when: beats_logstash_tls | bool
 
 - name: Get the beats certificate expiration date
   community.crypto.x509_certificate_info:
@@ -10,22 +11,31 @@
     valid_at:
       check_period: "{{ beats_cert_expiration_buffer }}"
   register: beats_cert_expiration_date
-  when: beats_cert_exists.stat.exists | bool
+  # beats_logstash_tls first: without it beats_cert_exists is skipped and has no stat
+  when:
+    - beats_logstash_tls | bool
+    - beats_cert_exists.stat.exists | bool
 
 - name: Set beats certificate will expire soon to true
   ansible.builtin.set_fact:
     beats_cert_will_expire_soon: true
-  when: beats_cert_expiration_date.skipped is not defined and not beats_cert_expiration_date.valid_at.check_period
+  when:
+    - beats_logstash_tls | bool
+    - beats_cert_expiration_date.skipped is not defined and not beats_cert_expiration_date.valid_at.check_period
 
 - name: Print the beats certificate renew message
   ansible.builtin.debug:
     msg: |
       Your beats certificate will expire before {{ beats_cert_expiration_buffer }}.
       Ansible will renew it.
-  when: beats_cert_expiration_date.skipped is not defined and not beats_cert_expiration_date.valid_at.check_period
+  when:
+    - beats_logstash_tls | bool
+    - beats_cert_expiration_date.skipped is not defined and not beats_cert_expiration_date.valid_at.check_period
 
 - name: Backup beats certs then remove
-  when: "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
+  when:
+    - beats_logstash_tls | bool
+    - "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
   tags:
     - renew_ca
     - renew_beats_cert
@@ -53,7 +63,9 @@
       when: beats_move_cert_directory.changed
 
 - name: Backup beats certs on elasticstack_ca_host then remove
-  when: "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
+  when:
+    - beats_logstash_tls | bool
+    - "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   tags:
     - renew_ca
@@ -82,7 +94,9 @@
       when: beats_move_cert_file.changed
 
 - name: Backup beats zip file on localhost then remove
-  when: "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
+  when:
+    - beats_logstash_tls | bool
+    - "'renew_beats_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or beats_cert_will_expire_soon | bool"
   delegate_to: localhost
   # The file lies in the temporary directory of the user who runs Ansible, so these tasks run as
   # that user and not as root through the become of the play.
@@ -148,6 +162,7 @@
       - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-beats.zip"
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-beats.zip"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  when: beats_logstash_tls | bool
   tags:
     - certificates
     - renew_ca
@@ -159,6 +174,7 @@
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-beats.zip"
     flat: yes
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  when: beats_logstash_tls | bool
   tags:
     - certificates
     - renew_ca
@@ -171,6 +187,7 @@
     owner: root
     group: root
     mode: 0640
+  when: beats_logstash_tls | bool
   tags:
     - certificates
     - renew_ca
@@ -184,6 +201,7 @@
     group: root
     mode: 0640
     remote_src: true
+  when: beats_logstash_tls | bool
   notify:
     - Restart Filebeat
     - Restart Auditbeat
@@ -201,6 +219,7 @@
     group: root
     mode: 0640
     remote_src: true
+  when: beats_logstash_tls | bool
   notify:
     - Restart Filebeat
     - Restart Auditbeat
@@ -210,6 +229,7 @@
     - renew_ca
     - renew_beats_cert
 
+# The CA is needed in every full stack: the Beats check Elasticsearch and Kibana against it
 - name: Fetch ca certificate from ca host to master
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/ca.crt"
@@ -238,20 +258,3 @@
     - certificates
     - renew_ca
     - renew_beats_cert
-
-- name: Fetch Beats password # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-    grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
-    awk {' print $4 '}
-  register: beats_writer_password
-  changed_when: false
-  no_log: "{{ elasticstack_no_log }}"
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-  # The Beats configuration reads the password, so the task also runs with its tags
-  tags:
-    - configuration
-    - beats_configuration
-    - beats_filebeat_configuration
-    - beats_auditbeat_configuration
-    - beats_metricbeat_configuration

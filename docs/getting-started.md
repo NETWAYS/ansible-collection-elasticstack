@@ -62,7 +62,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   roles:
     - geerlingguy.redis
@@ -84,7 +83,6 @@ The execution order of the plays matters. There are comments in the playbook bel
   collections:
     - netways.elasticstack
   vars:
-    elasticstack_override_beats_tls: true
     #  elasticstack_release: 8
   pre_tasks:
     - name: Install Rsyslog

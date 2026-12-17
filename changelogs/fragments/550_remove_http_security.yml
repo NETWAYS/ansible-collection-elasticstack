@@ -1,0 +1,11 @@
+breaking_changes:
+  - The variables ``elasticsearch_http_security`` and ``elasticsearch_http_protocol`` are removed.
+    The HTTP layer of Elasticsearch always uses TLS
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/550). With ``false`` the
+    REST API spoke http, while Kibana, Logstash, the Beats and the rolling upgrade of the
+    collection still connected with https. Clients outside the collection that used http need
+    https and the CA of the stack.
+  - A cluster with more than one node that ran with ``elasticsearch_http_security`` set to
+    ``false`` needs ``elasticsearch_rolling_restart_enable`` set to ``false`` for the first run.
+    The restart node by node calls the API with https while the nodes still speak http, so the
+    run stops before any node restarts.

@@ -1,0 +1,5 @@
+bugfixes:
+  - With ``elasticstack_variant`` set to ``oss``, Auditbeat no longer exits right after the start
+    with ``no metricsets configured for module 'system'``. The ``system`` module is not in the OSS
+    build of Auditbeat, so the beats role now writes it only for ``elastic``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/587).

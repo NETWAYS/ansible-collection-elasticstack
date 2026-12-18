@@ -303,7 +303,6 @@
         group: root
         mode: 0755
 
-    # Holds the passphrase of the key, so only root and Logstash may read it
     - name: Create default Beats input pipeline inputs
       ansible.builtin.template:
         src: beats-input.conf.j2

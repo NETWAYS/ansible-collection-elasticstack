@@ -338,21 +338,23 @@
     - renew_ca
     - renew_logstash_cert
 
-# Creates the key again when it is missing or its encryption does not match
-# logstash_tls_key_passphrase, so a key without passphrase from earlier runs gets encrypted
-- name: Create the key for the Beats input
+# Also runs when the key has no passphrase, so the key of an existing setup gets encrypted
+- name: Create encrypted Logstash compatible key
   ansible.builtin.command:
-    argv: >-
-      {{ ['openssl', 'pkcs8', '-topk8',
-          '-in', logstash_certs_dir ~ '/' ~ inventory_hostname ~ '.key',
-          '-passin', 'pass:' ~ logstash_tls_key_passphrase,
-          '-out', logstash_certs_dir ~ '/' ~ inventory_hostname ~ '-pkcs8.key']
-         + (['-passout', 'pass:' ~ logstash_tls_key_passphrase]
-            if logstash_tls_key_passphrase | length > 0 else ['-nocrypt']) }}
+    argv:
+      - openssl
+      - pkcs8
+      - -in
+      - "{{ logstash_certs_dir }}/{{ inventory_hostname }}.key"
+      - -topk8
+      - -passin
+      - "pass:{{ logstash_tls_key_passphrase }}"
+      - -out
+      - "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
+      - -passout
+      - "pass:{{ logstash_tls_key_passphrase }}"
   changed_when: true
-  when: >-
-    __logstash_beats_key_header.rc != 0
-    or ('ENCRYPTED' in __logstash_beats_key_header.stdout) != (logstash_tls_key_passphrase | length > 0)
+  when: __logstash_beats_key_header.rc != 0 or 'ENCRYPTED' not in __logstash_beats_key_header.stdout
   no_log: "{{ elasticstack_no_log }}"
   tags:
     - certificates

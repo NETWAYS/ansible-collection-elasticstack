@@ -102,7 +102,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_sniffing`<br>**Type**: `bool`<br>**Default**: `false` | Enable sniffing for additional Elasticsearch nodes. |
 | `logstash_sniffing_delay`<br>**Type**: `str` | Seconds to wait between sniffing attempts. Unset by default. |
 | `logstash_sniffing_path`<br>**Type**: `str` | HTTP path used for the sniffing requests. Unset by default. |
-| `logstash_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"LogstashChangeMe"` | Passphrase of the Logstash keys. In a full stack the role creates the certificates with it and encrypts the key for the Beats input with it. With elasticstack_full_stack false it is the passphrase of inventory_hostname-pkcs8.key in logstash_certs_dir, the key for the Beats input. Set it to "" when that key has no passphrase. |
+| `logstash_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"LogstashChangeMe"` | Passphrase of the Logstash keys. In a full stack the role creates the certificates with it and encrypts the key for the Beats input with it. In a full stack it must not be empty. With elasticstack_full_stack false it is the passphrase of inventory_hostname-pkcs8.key in logstash_certs_dir, the key for the Beats input. Set it to "" when that key has no passphrase. |
 | `logstash_certs_dir`<br>**Type**: `str`<br>**Default**: `"/etc/logstash/certs"` | Directory holding the Logstash certificates. Used to build several file paths. |
 | `logstash_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |
 | `logstash_cert_expiration_buffer`<br>**Type**: `int`<br>**Default**: `30` | Renew the certificate when its remaining validity (in days) drops below this value. |

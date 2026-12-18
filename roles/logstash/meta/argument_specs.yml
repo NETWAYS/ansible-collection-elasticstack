@@ -357,9 +357,10 @@ argument_specs:
         default: LogstashChangeMe
         description: >-
           Passphrase of the Logstash keys. In a full stack the role creates the certificates with
-          it and encrypts the key for the Beats input with it. With elasticstack_full_stack false
-          it is the passphrase of inventory_hostname-pkcs8.key in logstash_certs_dir, the key for
-          the Beats input. Set it to "" when that key has no passphrase.
+          it and encrypts the key for the Beats input with it. In a full stack it must not be
+          empty. With elasticstack_full_stack false it is the passphrase of
+          inventory_hostname-pkcs8.key in logstash_certs_dir, the key for the Beats input. Set it
+          to "" when that key has no passphrase.
 
       logstash_certs_dir:
         type: str

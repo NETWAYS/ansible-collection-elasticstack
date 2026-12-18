@@ -98,8 +98,6 @@
     - configuration
     - logstash_configuration
 
-# Logstash does not start when the passphrase does not fit the key. The task does not fail, the
-# assert below names the variable to change.
 - name: Read the key for the Beats input with logstash_tls_key_passphrase
   community.crypto.openssl_privatekey_info:
     path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
@@ -115,10 +113,10 @@
     - configuration
     - logstash_configuration
 
+# Logstash does not start when the passphrase does not fit the key.
 - name: Check that logstash_tls_key_passphrase fits the key for the Beats input
   ansible.builtin.assert:
     that: __logstash_beats_key_info.can_parse_key | default(false)
-    # Ansible renders fail_msg also when the assert passes, then msg is not set
     fail_msg: >-
       {{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key cannot be opened with
       logstash_tls_key_passphrase. Set logstash_tls_key_passphrase to the passphrase of the key,

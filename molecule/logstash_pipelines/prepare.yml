@@ -28,10 +28,12 @@
         state: directory
         mode: "0755"
 
+    # LogstashChangeMe is the default of logstash_tls_key_passphrase
     - name: Create a self-signed certificate for the Beats input
       ansible.builtin.command:
         cmd: >-
-          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost
+          openssl req -x509 -newkey rsa:2048 -passout pass:LogstashChangeMe -days 30
+          -subj /CN=localhost
           -addext subjectAltName=DNS:localhost
           -keyout /etc/logstash/certs/{{ inventory_hostname }}-pkcs8.key
           -out /etc/logstash/certs/{{ inventory_hostname }}-server.crt

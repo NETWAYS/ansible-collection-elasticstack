@@ -5,6 +5,9 @@ input {
     ssl_enabled => true
     ssl_certificate => "{{ logstash_certs_dir }}/{{ inventory_hostname }}-server.crt"
     ssl_key => "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
+{% if logstash_tls_key_passphrase | length > 0 %}
+    ssl_key_passphrase => "{{ logstash_tls_key_passphrase }}"
+{% endif %}
     ssl_client_authentication => "{{ logstash_beats_tls_client_authentication }}"
 {# The input refuses to start when it has a CA and ssl_client_authentication is none #}
 {% if logstash_beats_tls_client_authentication != 'none' %}

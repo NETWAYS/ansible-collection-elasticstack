@@ -82,13 +82,49 @@
   ansible.builtin.assert:
     that: __logstash_beats_tls_missing | length == 0
     fail_msg: >-
-      logstash_beats_tls is true, but these files are missing in {{ logstash_certs_dir }}:
+      logstash_beats_tls is true, but {{ logstash_certs_dir }} does not have
       {{ __logstash_beats_tls_missing | join(', ') }}. elasticstack_full_stack is false, so put
       the files there or set logstash_beats_tls to false.
     quiet: true
   vars:
     __logstash_beats_tls_missing: >-
       {{ __logstash_beats_tls_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
+- name: Read the start of the key for the Beats input
+  ansible.builtin.command: head -n 2 {{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key
+  register: __logstash_beats_key_header
+  changed_when: false
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
+# Logstash does not start when the key is encrypted and gets no passphrase, or the other way round
+- name: Check that logstash_tls_key_passphrase fits the key for the Beats input
+  ansible.builtin.assert:
+    that: __logstash_beats_key_encrypted | bool == (logstash_tls_key_passphrase | length > 0)
+    fail_msg: >-
+      {{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key
+      {{ 'is encrypted, but logstash_tls_key_passphrase is empty. Set logstash_tls_key_passphrase
+      to the passphrase of the key.' if __logstash_beats_key_encrypted | bool
+      else 'has no passphrase, but logstash_tls_key_passphrase is set. Encrypt the key with
+      logstash_tls_key_passphrase, or set logstash_tls_key_passphrase to "" for a key without
+      passphrase.' }}
+    quiet: true
+  vars:
+    __logstash_beats_key_encrypted: "{{ 'ENCRYPTED' in __logstash_beats_key_header.stdout }}"
   when:
     - logstash_beats_tls | bool
     - logstash_beats_input | bool
@@ -270,13 +306,14 @@
         group: root
         mode: 0755
 
+    # Holds the passphrase of the key, so only root and Logstash may read it
     - name: Create default Beats input pipeline inputs
       ansible.builtin.template:
         src: beats-input.conf.j2
         dest: "/etc/logstash/conf.d/ansible-input/input.conf"
         owner: root
-        group: root
-        mode: 0644
+        group: logstash
+        mode: "0640"
       notify:
         - Restart Logstash noauto
 

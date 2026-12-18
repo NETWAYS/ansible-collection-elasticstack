@@ -82,13 +82,46 @@
   ansible.builtin.assert:
     that: __logstash_beats_tls_missing | length == 0
     fail_msg: >-
-      logstash_beats_tls is true, but these files are missing in {{ logstash_certs_dir }}:
+      logstash_beats_tls is true, but {{ logstash_certs_dir }} does not have
       {{ __logstash_beats_tls_missing | join(', ') }}. elasticstack_full_stack is false, so put
       the files there or set logstash_beats_tls to false.
     quiet: true
   vars:
     __logstash_beats_tls_missing: >-
       {{ __logstash_beats_tls_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
+- name: Read the key for the Beats input with logstash_tls_key_passphrase
+  community.crypto.openssl_privatekey_info:
+    path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
+    passphrase: "{{ logstash_tls_key_passphrase | default(omit, true) }}"
+  register: __logstash_beats_key_info
+  failed_when: false
+  when:
+    - logstash_beats_tls | bool
+    - logstash_beats_input | bool
+    - not logstash_no_pipelines | bool
+    - not elasticstack_full_stack | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
+# Logstash does not start when the passphrase does not fit the key.
+- name: Check that logstash_tls_key_passphrase fits the key for the Beats input
+  ansible.builtin.assert:
+    that: __logstash_beats_key_info.can_parse_key | default(false)
+    fail_msg: >-
+      {{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key cannot be opened with
+      logstash_tls_key_passphrase. Set logstash_tls_key_passphrase to the passphrase of the key,
+      or to "" for a key without passphrase. {{ __logstash_beats_key_info.msg | default('') }}
+    quiet: true
   when:
     - logstash_beats_tls | bool
     - logstash_beats_input | bool
@@ -275,8 +308,8 @@
         src: beats-input.conf.j2
         dest: "/etc/logstash/conf.d/ansible-input/input.conf"
         owner: root
-        group: root
-        mode: 0644
+        group: logstash
+        mode: "0640"
       notify:
         - Restart Logstash noauto
 

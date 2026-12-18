@@ -1,0 +1,14 @@
+breaking_changes:
+  - With ``elasticstack_full_stack`` set to ``false`` the key ``inventory_hostname-pkcs8.key`` of
+    the Beats input has to be encrypted with ``logstash_tls_key_passphrase``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/291). For a key without
+    passphrase set ``logstash_tls_key_passphrase`` to ``""``. The role stops when the key cannot
+    be opened with ``logstash_tls_key_passphrase``.
+security_fixes:
+  - In a full stack the key of the Beats input is encrypted with ``logstash_tls_key_passphrase``
+    and Logstash gets the passphrase in ``ssl_key_passphrase``. The next run encrypts a key that
+    has no passphrase yet.
+  - The configuration of the Beats input holds the passphrase, so only root and the group
+    ``logstash`` can read it.
+  - The passphrase no longer appears in the process list while the key of the Beats input is
+    converted.

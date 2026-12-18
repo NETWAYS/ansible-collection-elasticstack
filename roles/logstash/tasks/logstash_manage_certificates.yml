@@ -160,7 +160,7 @@
 
 # argv (a list) instead of a folded string: avoids shlex.split() so passphrases with
 # arbitrary special characters (spaces, quotes, $, `, ...) are passed literally.
-- name: Create individual certificates for Logstash
+- name: Create the PKCS#12 certificate for the Elasticsearch output
   ansible.builtin.command:
     argv:
       - /usr/share/elasticsearch/bin/elasticsearch-certutil
@@ -189,7 +189,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Fetch certificate from ca host to Ansible controller
+- name: Fetch the certificate for the Elasticsearch output to the controller
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.p12"
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.p12"
@@ -212,7 +212,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Copy the certificate to logstash node
+- name: Copy the certificate for the expiry check to the Logstash host
   ansible.builtin.copy:
     src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.p12"
     dest: "{{ logstash_certs_dir }}/{{ ansible_hostname }}-ls.p12"
@@ -224,7 +224,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Put the certificate in keystore
+- name: Copy the certificate for the Elasticsearch output to keystore.pfx
   ansible.builtin.copy:
     src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.p12"
     dest: "{{ logstash_certs_dir }}/keystore.pfx"
@@ -238,7 +238,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Create individual PEM certificates for Logstash
+- name: Create the PEM certificate for the Beats input
   ansible.builtin.command:
     argv:
       - /usr/share/elasticsearch/bin/elasticsearch-certutil
@@ -275,7 +275,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Fetch PEM certificate from ca host to Ansible controller
+- name: Fetch the certificate for the Beats input to the controller
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.zip"
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.zip"
@@ -286,7 +286,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Copy PEM certificate to logstash node
+- name: Unpack the certificate for the Beats input on the Logstash host
   ansible.builtin.unarchive:
     src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.zip"
     dest: "{{ logstash_certs_dir }}/"
@@ -298,7 +298,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Copy certificate locally
+- name: Copy the certificate for the Beats input to its final path
   ansible.builtin.copy:
     src: "{{ logstash_certs_dir }}/\
           {{ ansible_hostname }}/\
@@ -313,7 +313,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Copy key locally
+- name: Copy the key for the Beats input
   ansible.builtin.copy:
     src: "{{ logstash_certs_dir }}/\
           {{ ansible_hostname }}/\
@@ -328,38 +328,24 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Create unencrypted Logstash compatible key
-  ansible.builtin.command:
-    argv:
-      - openssl
-      - pkcs8
-      - -in
-      - "{{ logstash_certs_dir }}/{{ inventory_hostname }}.key"
-      - -topk8
-      - -passin
-      - "pass:{{ logstash_tls_key_passphrase }}"
-      - -out
-      - "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
-      - -nocrypt
-    creates: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
-  no_log: "{{ elasticstack_no_log }}"
-  tags:
-    - certificates
-    - renew_ca
-    - renew_logstash_cert
-
-- name: Set permissions on Logstash key
-  ansible.builtin.file:
-    path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
+# Writes the file only when it is missing, cannot be opened with the passphrase or holds another
+# key, so the unencrypted key of an existing setup gets encrypted once
+- name: Convert the key for the Beats input to PKCS#8 with passphrase
+  community.crypto.openssl_privatekey_convert:
+    src_path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}.key"
+    src_passphrase: "{{ logstash_tls_key_passphrase }}"
+    dest_path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-pkcs8.key"
+    dest_passphrase: "{{ logstash_tls_key_passphrase }}"
+    format: pkcs8
     owner: root
     group: logstash
-    mode: 0660
+    mode: "0660"
   tags:
     - certificates
     - renew_ca
     - renew_logstash_cert
 
-- name: Fetch ca certificate from ca host to Ansible controller
+- name: Fetch the CA certificate to the controller
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/ca.crt"
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/ca.crt"
@@ -372,7 +358,7 @@
     - renew_ca
     - renew_logstash_cert
 
-- name: Copy the ca certificate to logstash node
+- name: Copy the CA certificate to the Logstash host
   ansible.builtin.copy:
     src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/ca.crt"
     dest: "{{ logstash_certs_dir }}"

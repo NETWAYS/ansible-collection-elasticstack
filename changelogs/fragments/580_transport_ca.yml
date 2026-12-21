@@ -1,0 +1,27 @@
+security_fixes:
+  - The transport layer of Elasticsearch trusts only the new transport CA
+    (``CN=Elasticsearch Transport CA``), which signs nothing but the transport certificates of the
+    nodes. Before, it trusted the CA of the stack, so the certificate of Kibana, Logstash or a Beat
+    could open a connection to the transport port of the nodes
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/580).
+
+breaking_changes:
+  - The ``elasticsearch`` role creates the transport CA in ``elasticstack_ca_dir`` and puts
+    ``certs/<hostname>-transport.p12`` and ``certs/transport-ca.crt`` on each node.
+    ``elasticsearch.yml`` points ``xpack.security.transport.ssl.keystore.path`` to the new
+    certificate and sets ``xpack.security.transport.ssl.certificate_authorities`` instead of
+    ``xpack.security.transport.ssl.truststore.path``. The first run restarts the nodes one after
+    the other and then switches them to the transport CA without another restart. The nodes trust
+    both CAs until a run includes all nodes of the cluster. The keystore entry
+    ``xpack.security.transport.ssl.truststore.secure_password`` is removed.
+  - With ``elasticsearch_manage_yaml`` set to ``false`` the first run puts the new files on the
+    nodes and restarts them one after the other, the nodes keep the old transport settings. Then set ``xpack.security.transport.ssl.keystore.path`` to
+    ``certs/<hostname>-transport.p12`` and ``xpack.security.transport.ssl.certificate_authorities``
+    to ``[ "certs/transport-ca.crt" ]``, remove ``xpack.security.transport.ssl.truststore.path``
+    and restart one node after the other. The next run switches the nodes to the transport CA.
+
+minor_changes:
+  - The tag ``renew_es_cert`` also renews the transport certificates of the nodes and the tag
+    ``renew_ca`` also renews the transport CA. The transport CA uses ``elasticstack_ca_pass`` and
+    ``elasticstack_ca_validity_period``. Both CAs are renewed when one of them expires within
+    ``elasticstack_ca_expiration_buffer`` days.

@@ -6,7 +6,7 @@
 #   renew_es_cert    after --tags renew_es_cert: only the Elasticsearch certificates are new
 #   logstash_expiry  after a run with a logstash_cert_expiration_buffer longer than the
 #                    validity: only the Logstash certificates are new
-#   renew_ca         after --tags renew_ca: the CA and all certificates are new
+#   renew_ca         after --tags renew_ca: the CAs and all certificates are new
 # After a renewal it also checks that Kibana is available and that Logstash writes events.
 
 - name: Add the containers of the scenario
@@ -33,16 +33,18 @@
     cert_renewal_state_file: /var/tmp/cert_renewal_state.json
     cert_renewal_files:
       ca: /etc/elasticsearch/certs/ca.crt
+      transport_ca: /etc/elasticsearch/certs/transport-ca.crt
       elasticsearch: "/etc/elasticsearch/certs/{{ inventory_hostname }}.p12"
+      elasticsearch_transport: "/etc/elasticsearch/certs/{{ inventory_hostname }}-transport.p12"
       kibana: "/etc/kibana/certs/{{ inventory_hostname }}-kibana.p12"
       logstash: "/etc/logstash/certs/{{ inventory_hostname }}-server.crt"
       beats: "/etc/beats/certs/{{ inventory_hostname }}-beats.crt"
     # The certificates each step expects to be new, all others must be unchanged
     cert_renewal_renewed:
       record: []
-      renew_es_cert: [elasticsearch]
+      renew_es_cert: [elasticsearch, elasticsearch_transport]
       logstash_expiry: [logstash]
-      renew_ca: [ca, elasticsearch, kibana, logstash, beats]
+      renew_ca: [ca, transport_ca, elasticsearch, elasticsearch_transport, kibana, logstash, beats]
   tasks:
     - name: Fail on an unknown step
       ansible.builtin.assert:
@@ -76,6 +78,19 @@
         asn1_base64: true
       register: cert_renewal_served
 
+    - name: Read the certificate on the transport port
+      community.crypto.get_certificate:
+        host: localhost
+        port: 9300
+        asn1_base64: true
+      register: cert_renewal_transport_served
+
+    - name: Check that the transport certificate comes from the transport CA
+      ansible.builtin.assert:
+        that: "cert_renewal_transport_served.issuer == {'CN': 'Elasticsearch Transport CA'}"
+        fail_msg: "The transport port shows a certificate from {{ cert_renewal_transport_served.issuer }}"
+        quiet: true
+
     - name: Read the start time of Kibana
       ansible.builtin.systemd_service:
         name: kibana
@@ -86,6 +101,7 @@
         cert_renewal_now:
           files: "{{ dict(cert_renewal_stat.results | map(attribute='item.key') | zip(cert_renewal_stat.results | map(attribute='stat.checksum'))) }}"
           served: "{{ cert_renewal_served.serial_number }}"
+          transport_served: "{{ cert_renewal_transport_served.serial_number }}"
           kibana_start: "{{ cert_renewal_kibana.status.ActiveEnterTimestampMonotonic }}"
 
     - name: Record the state
@@ -122,6 +138,12 @@
             that: cert_renewal_now.served != cert_renewal_before.served
             fail_msg: Elasticsearch still serves the old certificate
           when: "'elasticsearch' in cert_renewal_renewed[cert_renewal_step]"
+
+        - name: Check that the transport port shows the new certificate
+          ansible.builtin.assert:
+            that: cert_renewal_now.transport_served != cert_renewal_before.transport_served
+            fail_msg: The transport port still shows the old certificate
+          when: "'elasticsearch_transport' in cert_renewal_renewed[cert_renewal_step]"
 
         # Kibana trusts the CA and not the certificates of the Elasticsearch nodes. New node
         # certificates from the same CA need no restart, Kibana connects again by itself.

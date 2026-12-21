@@ -1,5 +1,9 @@
 ---
 
+# Keep this before the renewal removes the certificate files, _ssl/certificates reads them
+- name: Read the transport step of the nodes
+  ansible.builtin.import_tasks: elasticsearch-transport-step.yml
+
 - name: Ensure ca exists
   ansible.builtin.stat:
     path: "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
@@ -13,9 +17,27 @@
   register: elasticstack_ca_infos
   when: inventory_hostname == elasticstack_ca_host and elasticstack_ca_exists.stat.exists | bool
 
+# The transport CA can be newer than the stack CA and expire first after a change of
+# elasticstack_ca_validity_period. Both are renewed together, so the earlier date counts.
+- name: Ensure transport ca exists
+  ansible.builtin.stat:
+    path: "{{ elasticstack_ca_dir }}/transport-ca.p12"
+  register: __elasticsearch_transport_ca_exists
+  when: inventory_hostname == elasticstack_ca_host
+
+- name: Get transport CA informations
+  cert_info:
+    path: "{{ elasticstack_ca_dir }}/transport-ca.p12"
+    passphrase: "{{ elasticstack_ca_pass | default(omit, true) }}"
+  register: __elasticsearch_transport_ca_infos
+  when: inventory_hostname == elasticstack_ca_host and __elasticsearch_transport_ca_exists.stat.exists | bool
+
 - name: Set the ca expiration date in days
   ansible.builtin.set_fact:
-    elasticstack_ca_expiration_days: "{{ ((elasticstack_ca_infos.not_valid_after | to_datetime()) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}"
+    elasticstack_ca_expiration_days: >-
+      {{ (([elasticstack_ca_infos.not_valid_after,
+            __elasticsearch_transport_ca_infos.not_valid_after | default(elasticstack_ca_infos.not_valid_after)]
+           | map('to_datetime') | min) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}
   when: inventory_hostname == elasticstack_ca_host and elasticstack_ca_infos.skipped is not defined
 
 - name: Set ca will expire soon to true
@@ -124,9 +146,26 @@
   register: elasticsearch_cert_infos
   when: elasticsearch_cert_exists.stat.exists | bool
 
+# The transport certificate can be newer than the HTTP certificate and expire first after a change
+# of elasticsearch_cert_validity_period. Both are renewed together, so the earlier date counts.
+- name: Ensure elasticsearch transport certificate exists
+  ansible.builtin.stat:
+    path: "/etc/elasticsearch/certs/{{ ansible_hostname }}-transport.p12"
+  register: __elasticsearch_transport_cert_exists
+
+- name: Get the elasticsearch transport certificate expiration date
+  cert_info:
+    path: "/etc/elasticsearch/certs/{{ ansible_hostname }}-transport.p12"
+    passphrase: "{{ elasticsearch_tls_key_passphrase | default(omit, true) }}"
+  register: __elasticsearch_transport_cert_infos
+  when: __elasticsearch_transport_cert_exists.stat.exists | bool
+
 - name: Set the elasticsearch certificate expiration date in days
   ansible.builtin.set_fact:
-    elasticsearch_cert_expiration_days: "{{ ((elasticsearch_cert_infos.not_valid_after | to_datetime()) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}"
+    elasticsearch_cert_expiration_days: >-
+      {{ (([elasticsearch_cert_infos.not_valid_after,
+            __elasticsearch_transport_cert_infos.not_valid_after | default(elasticsearch_cert_infos.not_valid_after)]
+           | map('to_datetime') | min) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}
   when: elasticsearch_cert_infos.skipped is not defined
 
 - name: Set elasticsearch certificate will expire soon to true
@@ -177,23 +216,30 @@
   block:
     - name: Check if cert file exists on elasticstack_ca_host host
       ansible.builtin.stat:
-        path: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}.p12"
+        path: "{{ elasticstack_ca_dir }}/{{ item }}"
+      loop:
+        - "{{ ansible_hostname }}.p12"
+        - "{{ ansible_hostname }}-transport.p12"
       register: elasticsearch_check_cert_file
 
     - name: Move cert file on elasticstack_ca_host
       ansible.builtin.copy:
-        src: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}.p12"
-        dest: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}.p12_{{ ansible_date_time.iso8601_micro }}"
+        src: "{{ item.stat.path }}"
+        dest: "{{ item.stat.path }}_{{ ansible_date_time.iso8601_micro }}"
         mode: preserve
         remote_src: true
-      when: elasticsearch_check_cert_file.stat.exists
+      loop: "{{ elasticsearch_check_cert_file.results | selectattr('stat.exists') | list }}"
+      loop_control:
+        label: "{{ item.stat.path }}"
       register: elasticsearch_move_cert_file
 
     - name: Remove cert file on elasticstack_ca_host
       ansible.builtin.file:
-        path: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}.p12"
+        path: "{{ item.item.stat.path }}"
         state: absent
-      when: elasticsearch_move_cert_file.changed
+      loop: "{{ elasticsearch_move_cert_file.results | selectattr('changed') | list }}"
+      loop_control:
+        label: "{{ item.item.stat.path }}"
 
 - name: Backup elasticsearch cert on localhost then remove
   when: "'renew_es_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or elasticsearch_cert_will_expire_soon | bool"
@@ -205,22 +251,29 @@
   block:
     - name: Check the existance of cert on Ansible controller
       ansible.builtin.stat:
-        path: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}.p12"
+        path: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ item }}"
+      loop:
+        - "{{ ansible_hostname }}.p12"
+        - "{{ ansible_hostname }}-transport.p12"
       register: elasticsearch_check_temporary_cert
 
     - name: Move temporary cert on Ansible controller
       ansible.builtin.copy:
-        src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}.p12"
-        dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}.p12_{{ ansible_date_time.iso8601_micro }}"
+        src: "{{ item.stat.path }}"
+        dest: "{{ item.stat.path }}_{{ ansible_date_time.iso8601_micro }}"
         mode: preserve
-      when: elasticsearch_check_temporary_cert.stat.exists
+      loop: "{{ elasticsearch_check_temporary_cert.results | selectattr('stat.exists') | list }}"
+      loop_control:
+        label: "{{ item.stat.path }}"
       register: elasticsearch_move_cert_file
 
     - name: Remove temporary cert on Ansible controller
       ansible.builtin.file:
-        path: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}.p12"
+        path: "{{ item.item.stat.path }}"
         state: absent
-      when: elasticsearch_move_cert_file.changed
+      loop: "{{ elasticsearch_move_cert_file.results | selectattr('changed') | list }}"
+      loop_control:
+        label: "{{ item.item.stat.path }}"
 
 - name: Create directory for Elasticsearch CA
   ansible.builtin.file:
@@ -313,6 +366,71 @@
         creates: "{{ elasticstack_ca_dir }}/ca.crt"
       no_log: "{{ elasticstack_no_log }}"
 
+    - name: Configure transport ca on elasticstack_ca_host
+      ansible.builtin.command:
+        argv:
+          - /usr/share/elasticsearch/bin/elasticsearch-certutil
+          - ca
+          - --ca-dn
+          - "CN={{ _elasticsearch_transport_ca_cn }}"
+          - --days
+          - "{{ elasticstack_ca_validity_period }}"
+          - --pass
+          - "{{ elasticstack_ca_pass }}"
+          - --out
+          - "{{ elasticstack_ca_dir }}/transport-ca.p12"
+          - --silent
+        creates: "{{ elasticstack_ca_dir }}/transport-ca.p12"
+      no_log: "{{ elasticstack_no_log }}"
+
+    - name: Create transport certificates on elasticstack_ca_host
+      ansible.builtin.command:
+        argv:
+          - /usr/share/elasticsearch/bin/elasticsearch-certutil
+          - cert
+          - --ca
+          - "{{ elasticstack_ca_dir }}/transport-ca.p12"
+          - --days
+          - "{{ elasticsearch_cert_validity_period }}"
+          - --ca-pass
+          - "{{ elasticstack_ca_pass }}"
+          - --name
+          - "{{ hostvars[item].ansible_hostname }}"
+          - --ip
+          - >-
+            {{ ([hostvars[item].ansible_default_ipv4.address | default(hostvars[item].ansible_all_ipv4_addresses[0])]
+                + ([hostvars[item].elasticstack_node_address | default('')] | select('match', '^[0-9.]+$') | list))
+               | join(',') }}
+          - --dns
+          - >-
+            {{ ([hostvars[item].ansible_hostname, hostvars[item].ansible_fqdn, hostvars[item].inventory_hostname]
+                + ([hostvars[item].elasticstack_node_address | default('')]
+                   | reject('match', '^[0-9.]+$') | reject('equalto', '') | list))
+               | join(',') }}
+          - --pass
+          - "{{ (hostvars[item].elasticsearch_tls_key_passphrase is defined) | ternary(hostvars[item].elasticsearch_tls_key_passphrase, elasticsearch_tls_key_passphrase) }}"
+          - --out
+          - "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}-transport.p12"
+        creates: "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}-transport.p12"
+      loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
+      no_log: "{{ elasticstack_no_log }}"
+
+    - name: Extract transport CA certificate on elasticstack_ca host
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - pkcs12
+          - -in
+          - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-transport.p12"
+          - -cacerts
+          - -nokeys
+          - -out
+          - "{{ elasticstack_ca_dir }}/transport-ca.crt"
+          - -password
+          - "pass:{{ elasticsearch_tls_key_passphrase }}"
+        creates: "{{ elasticstack_ca_dir }}/transport-ca.crt"
+      no_log: "{{ elasticstack_no_log }}"
+
 - name: Fetch ca certificate from ca host to Ansible controller
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/ca.crt"
@@ -328,6 +446,28 @@
   ansible.builtin.fetch:
     src: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}.p12"
     dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}.p12"
+    flat: yes
+  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+
+- name: Fetch transport ca certificate from ca host to Ansible controller
+  ansible.builtin.fetch:
+    src: "{{ elasticstack_ca_dir }}/transport-ca.crt"
+    dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ elasticstack_ca_host }}-transport-ca.crt"
+    flat: yes
+  when: inventory_hostname == elasticstack_ca_host
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+
+- name: Fetch transport certificate from ca host to Ansible controller
+  ansible.builtin.fetch:
+    src: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-transport.p12"
+    dest: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-transport.p12"
     flat: yes
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   tags:
@@ -377,6 +517,76 @@
     - renew_es_cert
   ignore_errors: "{{ ansible_check_mode }}"
 
+# A running node keeps its step, step 0 moves to 1. A stopped or new node starts in the lowest
+# step of the running nodes, a new cluster in step 3. -1 keeps the files if they exist.
+- name: Set the transport step of the node for the restart
+  vars:
+    __elasticsearch_play_nodes: "{{ groups[elasticstack_elasticsearch_group_name] | intersect(ansible_play_batch) }}"
+    __elasticsearch_known_steps: >-
+      {{ __elasticsearch_play_nodes | map('extract', hostvars, '__elasticsearch_transport_step')
+         | map('int') | select('ge', 0) | list }}
+  ansible.builtin.set_fact:
+    __elasticsearch_transport_target: >-
+      {{ [__elasticsearch_transport_step | int, 1] | max if __elasticsearch_transport_step | int >= 0
+         else [__elasticsearch_known_steps | min, 1] | max if __elasticsearch_known_steps | length > 0
+         else 3 if __elasticsearch_play_nodes | map('extract', hostvars, 'elaticsearch_cluster_set_up')
+                   | select | list | length == 0
+         else -1 }}
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+
+# Holds the node certificate of the stack CA until all nodes run the transport settings
+- name: Copy the transport certificate to elasticsearch nodes
+  ansible.builtin.copy:
+    src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}{{ '-transport' if __elasticsearch_transport_target | int >= 2 else '' }}.p12"
+    dest: "/etc/elasticsearch/certs/{{ ansible_hostname }}-transport.p12"
+    owner: root
+    group: elasticsearch
+    mode: 0640
+    force: "{{ __elasticsearch_transport_target | int != -1 }}"
+  notify:
+    - Restart Elasticsearch
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Copy the transport ca certificates to elasticsearch nodes
+  ansible.builtin.copy:
+    content: |
+      {% if __elasticsearch_transport_target | int < 3 %}
+      {{ lookup('file', lookup('config', 'DEFAULT_LOCAL_TMP') | dirname ~ '/' ~ elasticstack_ca_host ~ '.crt') }}
+      {% endif %}
+      {{ lookup('file', lookup('config', 'DEFAULT_LOCAL_TMP') | dirname ~ '/' ~ elasticstack_ca_host ~ '-transport-ca.crt') }}
+    dest: /etc/elasticsearch/certs/transport-ca.crt
+    owner: root
+    group: elasticsearch
+    mode: 0640
+    force: "{{ __elasticsearch_transport_target | int != -1 }}"
+  notify:
+    - Restart Elasticsearch
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# A run that stopped before the restart leaves the transport settings in elasticsearch.yml of a
+# node that still runs the old ones. The next run changes no file there, so it restarts the node.
+- name: Restart the nodes that still run the old transport settings
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} still runs the old transport settings"
+  changed_when: true
+  notify:
+    - Restart Elasticsearch
+  when:
+    - __elasticsearch_transport_step | int == 0
+    - __elasticsearch_config is defined
+    - __elasticsearch_config is not skipped
+
 - name: Start Elasticsearch for security tasks
   ansible.builtin.service:
     name: elasticsearch
@@ -407,6 +617,66 @@
         - certificates
         - renew_ca
         - renew_es_cert
+
+- name: Read the transport step of the nodes after the restart
+  ansible.builtin.import_tasks: elasticsearch-transport-step.yml
+
+# Elasticsearch reloads changed certificate files after a few seconds, no restart needed. Nodes
+# outside the play can still run step 0, so all nodes have to be in it.
+- name: Move the transport layer to the transport ca
+  when:
+    - groups[elasticstack_elasticsearch_group_name] | difference(ansible_play_batch) | length == 0
+    - groups[elasticstack_elasticsearch_group_name] | map('extract', hostvars, '__elasticsearch_transport_step') | map('int') | min >= 1
+  tags:
+    - certificates
+    - renew_ca
+    - renew_es_cert
+  block:
+    # All nodes trust both CAs at this point, so the order does not matter
+    - name: Copy the certificate of the transport ca to elasticsearch nodes
+      ansible.builtin.copy:
+        src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-transport.p12"
+        dest: "/etc/elasticsearch/certs/{{ ansible_hostname }}-transport.p12"
+        owner: root
+        group: elasticsearch
+        mode: 0640
+      register: __elasticsearch_transport_cert_copy
+
+    - name: Read the transport address of the node
+      ansible.builtin.uri:
+        url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_nodes/_local?filter_path=nodes.*.transport_address"
+        user: elastic
+        password: "{{ __elasticstack_password }}"
+        validate_certs: false
+      register: __elasticsearch_transport_address
+      no_log: "{{ elasticstack_no_log }}"
+      when: __elasticsearch_transport_cert_copy is changed
+
+    # _ssl/certificates shows the new file at once, only the handshake shows the certificate the
+    # node has loaded. Each try logs a handshake warning on the node, there is no client certificate.
+    - name: Wait until the node shows the certificate of the transport ca
+      community.crypto.get_certificate:
+        host: "{{ _elasticsearch_transport_host }}"
+        port: "{{ _elasticsearch_transport_port }}"
+        asn1_base64: true
+      register: __elasticsearch_transport_shown
+      until: "__elasticsearch_transport_shown.issuer | default({}) == {'CN': _elasticsearch_transport_ca_cn}"
+      retries: 12
+      delay: 5
+      when:
+        - __elasticsearch_transport_cert_copy is changed
+        - not ansible_check_mode
+
+    # A node that failed above leaves the play, then the block condition stops this task on all
+    # nodes. A node that still shows the old certificate could not open new connections anymore.
+    - name: Trust only the transport ca on the transport layer
+      ansible.builtin.copy:
+        content: |
+          {{ lookup('file', lookup('config', 'DEFAULT_LOCAL_TMP') | dirname ~ '/' ~ elasticstack_ca_host ~ '-transport-ca.crt') }}
+        dest: /etc/elasticsearch/certs/transport-ca.crt
+        owner: root
+        group: elasticsearch
+        mode: 0640
 
 - name: Check for passwords being set
   ansible.builtin.stat:

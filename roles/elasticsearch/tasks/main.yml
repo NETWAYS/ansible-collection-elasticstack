@@ -193,6 +193,7 @@
     group: root
     mode: 0644
     backup: "{{ elasticsearch_config_backup }}"
+  register: __elasticsearch_config
   notify:
     - Restart Elasticsearch
   when: elasticsearch_manage_yaml | bool

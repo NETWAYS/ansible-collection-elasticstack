@@ -8,6 +8,17 @@ _elasticsearch_rolling_restart: >-
   and groups[elasticstack_elasticsearch_group_name] | length > 1
   and __elasticstack_password is defined }}
 
+# Signs only the transport certificates of the nodes, so no other certificate of the stack can
+# connect to the transport port
+_elasticsearch_transport_ca_cn: Elasticsearch Transport CA
+
+# Transport address of this node as Elasticsearch reports it, for example 192.0.2.10:9300 or
+# [2001:db8::10]:9300
+_elasticsearch_transport_address: >-
+  {{ __elasticsearch_transport_address.json.nodes.values() | map(attribute='transport_address') | first }}
+_elasticsearch_transport_host: "{{ (_elasticsearch_transport_address.rsplit(':', 1) | first).strip('[]') }}"
+_elasticsearch_transport_port: "{{ _elasticsearch_transport_address.rsplit(':', 1) | last }}"
+
 # The installed Elasticsearch is older than elasticstack_version
 _elasticsearch_upgrade_pending: >-
   {{ elasticstack_version is defined

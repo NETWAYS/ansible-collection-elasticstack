@@ -48,8 +48,8 @@
     dest: "/etc/logstash/conf.d/{{ pipelinename.name }}\
     /input.conf"
     owner: root
-    group: root
-    mode: 0644
+    group: logstash
+    mode: "0640"
   when: pipelinename.input is defined
   notify:
     - Restart Logstash noauto
@@ -60,8 +60,8 @@
     dest: "/etc/logstash/conf.d/{{ pipelinename.name }}\
     /output.conf"
     owner: root
-    group: root
-    mode: 0644
+    group: logstash
+    mode: "0640"
   when: pipelinename.output is defined
   notify:
     - Restart Logstash noauto

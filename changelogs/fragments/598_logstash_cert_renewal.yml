@@ -1,0 +1,10 @@
+bugfixes:
+  - The logstash role renews its certificates when they expire within
+    ``logstash_cert_expiration_buffer`` days or when ``logstash_cert_will_expire_soon`` is
+    ``true``. Before, it only printed that it would renew them and renewed them only with the tags
+    ``renew_logstash_cert`` or ``renew_ca``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/598).
+minor_changes:
+  - The logstash role reads the expiry date from ``inventory_hostname-server.crt`` and no longer
+    copies ``<hostname>-ls.p12`` into ``logstash_certs_dir``. An existing copy moves to the backup
+    of ``logstash_certs_dir`` at the next renewal.

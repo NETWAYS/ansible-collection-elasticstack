@@ -2,9 +2,11 @@
 # Checks for the certificate renewal workflow (.github/workflows/test_cert_renewal.yml). It runs
 # against the containers of this scenario after "molecule converge", the step is passed as
 # cert_renewal_step:
-#   record         remembers the certificates and the start time of Kibana
-#   renew_es_cert  after --tags renew_es_cert: only the Elasticsearch certificates are new
-#   renew_ca       after --tags renew_ca: the CA and all certificates are new
+#   record           remembers the certificates and the start time of Kibana
+#   renew_es_cert    after --tags renew_es_cert: only the Elasticsearch certificates are new
+#   logstash_expiry  after a run with a logstash_cert_expiration_buffer longer than the
+#                    validity: only the Logstash certificates are new
+#   renew_ca         after --tags renew_ca: the CA and all certificates are new
 # After a renewal it also checks that Kibana is available and that Logstash writes events.
 
 - name: Add the containers of the scenario
@@ -39,6 +41,7 @@
     cert_renewal_renewed:
       record: []
       renew_es_cert: [elasticsearch]
+      logstash_expiry: [logstash]
       renew_ca: [ca, elasticsearch, kibana, logstash, beats]
   tasks:
     - name: Fail on an unknown step

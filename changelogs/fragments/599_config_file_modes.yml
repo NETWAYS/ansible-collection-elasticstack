@@ -1,0 +1,8 @@
+security_fixes:
+  - The logstash role writes the ``input.conf`` and ``output.conf`` of its pipelines as
+    ``root:logstash`` with mode ``0640``, because they can hold passwords and passphrases. It used
+    ``root:root`` and ``0644``, so every local user could read them
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/599).
+  - The beats role writes ``/etc/metricbeat/metricbeat.yml`` with mode ``0640``, like
+    ``filebeat.yml`` and ``auditbeat.yml``. With ``0644`` every local user could read the
+    credentials for Elasticsearch and the passphrase of the TLS key in it.

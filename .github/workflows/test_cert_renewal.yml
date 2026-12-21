@@ -1,8 +1,9 @@
 ---
 # Tests the renewal of the certificates. The other molecule tests only install the stack.
 #
-# The job installs the stack, renews the Elasticsearch certificates with --tags renew_es_cert and
-# then the CA and all certificates with --tags renew_ca. After each renewal the playbook
+# The job installs the stack, renews the Elasticsearch certificates with --tags renew_es_cert, lets
+# the Logstash role renew its certificates through the expiry check and then renews the CA and all
+# certificates with --tags renew_ca. After each renewal the playbook
 # molecule/elasticstack_default/cert_renewal.yml checks that the expected certificates are new,
 # that Kibana is available and that Logstash still writes events to Elasticsearch.
 #
@@ -111,6 +112,17 @@ jobs:
 
       - name: Check the stack after renewing the Elasticsearch certificates
         run: ansible-playbook molecule/elasticstack_default/cert_renewal.yml -e cert_renewal_step=renew_es_cert
+
+      - name: Record the certificates before the Logstash renewal
+        run: ansible-playbook molecule/elasticstack_default/cert_renewal.yml -e cert_renewal_step=record
+
+      # The certificates are valid for 1095 days, so with a buffer of 2000 days they count as
+      # expiring soon
+      - name: Renew the Logstash certificates through the expiry check
+        run: molecule converge -s elasticstack_default -- -e logstash_cert_expiration_buffer=2000
+
+      - name: Check the stack after renewing the Logstash certificates
+        run: ansible-playbook molecule/elasticstack_default/cert_renewal.yml -e cert_renewal_step=logstash_expiry
 
       - name: Record the certificates again
         run: ansible-playbook molecule/elasticstack_default/cert_renewal.yml -e cert_renewal_step=record

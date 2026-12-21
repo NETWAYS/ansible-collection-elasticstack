@@ -1,41 +1,41 @@
 ---
 
+# The check reads only the certificate for the Beats input. The PKCS#12 for the Elasticsearch
+# output is created in the same run with the same validity.
 - name: Ensure logstash certificate exists
   ansible.builtin.stat:
-    path: "{{ logstash_certs_dir }}/{{ ansible_hostname }}-ls.p12"
-  register: logstash_cert_exists
+    path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-server.crt"
+  register: __logstash_cert_exists
 
 - name: Get the logstash certificate expiration date
-  cert_info:
-    path: "{{ logstash_certs_dir }}/{{ ansible_hostname }}-ls.p12"
-    passphrase: "{{ logstash_tls_key_passphrase | default(omit, true) }}"
-  register: logstash_cert_expiration_date
-  when: logstash_cert_exists.stat.exists | bool
+  community.crypto.x509_certificate_info:
+    path: "{{ logstash_certs_dir }}/{{ inventory_hostname }}-server.crt"
+  register: __logstash_cert_info
+  when: __logstash_cert_exists.stat.exists | bool
 
 - name: Set the logstash certificate expiration date in days
   ansible.builtin.set_fact:
-    logstash_cert_expiration_days: "{{ ((logstash_cert_expiration_date.not_valid_after | to_datetime()) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}"
-  when: logstash_cert_expiration_date.skipped is not defined
+    __logstash_cert_expiration_days: "{{ ((__logstash_cert_info.not_after | to_datetime('%Y%m%d%H%M%SZ')) - (ansible_date_time.date | to_datetime('%Y-%m-%d'))).days }}"
+  when: __logstash_cert_info.skipped is not defined
 
 - name: Set logstash certificate will expire soon to true
   ansible.builtin.set_fact:
     logstash_cert_will_expire_soon: true
-  when: logstash_cert_expiration_days is defined and logstash_cert_expiration_days | int <= logstash_cert_expiration_buffer | int
+  when: __logstash_cert_expiration_days is defined and __logstash_cert_expiration_days | int <= logstash_cert_expiration_buffer | int
   tags: always
 
 - name: Print the logstash certificate renew message
   ansible.builtin.debug:
     msg: |
-      Your logstash certificate will expire in {{ logstash_cert_expiration_days }} days.
+      Your logstash certificate will expire in {{ __logstash_cert_expiration_days }} days.
       Ansible will renew it.
-  when: logstash_cert_expiration_days is defined and logstash_cert_expiration_days | int <= logstash_cert_expiration_buffer | int
+  when: __logstash_cert_expiration_days is defined and __logstash_cert_expiration_days | int <= logstash_cert_expiration_buffer | int
 
 - name: Backup logstash certs then remove
-  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags"
+  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or logstash_cert_will_expire_soon | bool"
   tags:
     - renew_ca
     - renew_logstash_cert
-    - never
   block:
     - name: Check if cert directory exists on logstash
       ansible.builtin.stat:
@@ -58,12 +58,11 @@
       when: logstash_move_cert_directory.changed
 
 - name: Backup logstash certs on elasticstack_ca_host then remove
-  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags"
+  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or logstash_cert_will_expire_soon | bool"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   tags:
     - renew_ca
     - renew_logstash_cert
-    - never
   block:
     - name: Check if cert file exists on elasticstack_ca_host
       ansible.builtin.stat:
@@ -110,7 +109,7 @@
       when: logstash_move_cert_zip_file_ca_host.changed
 
 - name: Backup logstash cert on Ansible controller then remove
-  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags"
+  when: "'renew_logstash_cert' in ansible_run_tags or 'renew_ca' in ansible_run_tags or logstash_cert_will_expire_soon | bool"
   delegate_to: localhost
   # The file lies in the temporary directory of the user who runs Ansible, so these tasks run as
   # that user and not as root through the become of the play.
@@ -118,7 +117,6 @@
   tags:
     - renew_ca
     - renew_logstash_cert
-    - never
   block:
     - name: Check the existance of cert on Ansible controller
       ansible.builtin.stat:
@@ -207,18 +205,6 @@
     owner: root
     group: logstash
     mode: 0750
-  tags:
-    - certificates
-    - renew_ca
-    - renew_logstash_cert
-
-- name: Copy the certificate for the expiry check to the Logstash host
-  ansible.builtin.copy:
-    src: "{{ lookup('config', 'DEFAULT_LOCAL_TMP') | dirname }}/{{ ansible_hostname }}-ls.p12"
-    dest: "{{ logstash_certs_dir }}/{{ ansible_hostname }}-ls.p12"
-    owner: root
-    group: logstash
-    mode: 0640
   tags:
     - certificates
     - renew_ca

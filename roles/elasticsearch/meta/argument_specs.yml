@@ -29,11 +29,6 @@ argument_specs:
         default: true
         description: Start and enable the Elasticsearch service.
 
-      elasticsearch_manage_yaml:
-        type: bool
-        default: true
-        description: Manage and overwrite elasticsearch.yml.
-
       elasticsearch_config_backup:
         type: bool
         default: false

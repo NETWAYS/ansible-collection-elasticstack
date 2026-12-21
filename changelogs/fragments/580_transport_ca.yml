@@ -14,11 +14,6 @@ breaking_changes:
     the other and then switches them to the transport CA without another restart. The nodes trust
     both CAs until a run includes all nodes of the cluster. The keystore entry
     ``xpack.security.transport.ssl.truststore.secure_password`` is removed.
-  - With ``elasticsearch_manage_yaml`` set to ``false`` the first run puts the new files on the
-    nodes and restarts them one after the other, the nodes keep the old transport settings. Then set ``xpack.security.transport.ssl.keystore.path`` to
-    ``certs/<hostname>-transport.p12`` and ``xpack.security.transport.ssl.certificate_authorities``
-    to ``[ "certs/transport-ca.crt" ]``, remove ``xpack.security.transport.ssl.truststore.path``
-    and restart one node after the other. The next run switches the nodes to the transport CA.
 
 minor_changes:
   - The tag ``renew_es_cert`` also renews the transport certificates of the nodes and the tag

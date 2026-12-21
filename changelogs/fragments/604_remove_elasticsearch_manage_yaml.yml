@@ -1,0 +1,9 @@
+breaking_changes:
+  - The variable ``elasticsearch_manage_yaml`` is removed. The ``elasticsearch`` role always writes
+    ``elasticsearch.yml`` (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/604).
+    With ``false`` the role still created the certificates and keystore entries, set the passwords
+    and restarted the nodes through the API, which only worked when the file held exactly the
+    settings the role writes. Other settings go into ``elasticsearch_extra_config``. The role stops
+    when ``elasticsearch_manage_yaml`` is still set, so it does not overwrite a hand-written
+    ``elasticsearch.yml``. With ``elasticsearch_config_backup`` set to ``true`` the role keeps a
+    copy of the old file when it writes its own.

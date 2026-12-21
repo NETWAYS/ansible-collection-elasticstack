@@ -585,7 +585,6 @@
   when:
     - __elasticsearch_transport_step | int == 0
     - __elasticsearch_config is defined
-    - __elasticsearch_config is not skipped
 
 - name: Start Elasticsearch for security tasks
   ansible.builtin.service:

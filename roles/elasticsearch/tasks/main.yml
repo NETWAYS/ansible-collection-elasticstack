@@ -5,6 +5,15 @@
     msg: "Elasticsearch has no OSS package. Set elasticstack_variant to elastic for the Elasticsearch hosts."
   when: elasticstack_variant == "oss"
 
+- name: Stop when elasticsearch_manage_yaml is set
+  ansible.builtin.fail:
+    msg: >-
+      elasticsearch_manage_yaml is removed, the role always writes elasticsearch.yml. Add own
+      settings with elasticsearch_extra_config and remove elasticsearch_manage_yaml. With
+      elasticsearch_config_backup set to true the role keeps a copy of the current file.
+  when: elasticsearch_manage_yaml is defined
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack
@@ -196,7 +205,6 @@
   register: __elasticsearch_config
   notify:
     - Restart Elasticsearch
-  when: elasticsearch_manage_yaml | bool
 
 - name: Create Elasticsearch directory
   ansible.builtin.file:
@@ -289,7 +297,6 @@
     group: root
     mode: 0644
     backup: "{{ elasticsearch_config_backup }}"
-  when: elasticsearch_manage_yaml | bool
 
 - name: Show Info about heap
   ansible.builtin.debug:

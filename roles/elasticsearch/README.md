@@ -35,7 +35,6 @@ Run only parts of the role with `--tags`:
 | Variable | Description |
 |----------|-------------|
 | `elasticsearch_enable`<br>**Type**: `bool`<br>**Default**: `true` | Start and enable the Elasticsearch service. |
-| `elasticsearch_manage_yaml`<br>**Type**: `bool`<br>**Default**: `true` | Manage and overwrite elasticsearch.yml. |
 | `elasticsearch_config_backup`<br>**Type**: `bool`<br>**Default**: `false` | Keep a backup of elasticsearch.yml whenever the role changes it. |
 | `elasticsearch_clustername`<br>**Type**: `str`<br>**Default**: `"elasticsearch"` | Name of the Elasticsearch cluster (cluster.name). |
 | `elasticsearch_nodename`<br>**Type**: `str` | Name of this Elasticsearch node (node.name). Defaults to the host's ansible_hostname. |

@@ -11,7 +11,7 @@ _beats_elasticsearch_username: >-
      | default('elastic' if elasticstack_full_stack | bool else '', true) }}
 _beats_elasticsearch_password: >-
   {{ beats_elasticsearch_password
-     | default(__beats_elastic_password.stdout if elasticstack_full_stack | bool else '', true) }}
+     | default(__beats_elastic_password | default('') if elasticstack_full_stack | bool else '', true) }}
 
 # First host of the Kibana group in a full stack, otherwise none
 _beats_kibana_inventory_host: >-

@@ -1,0 +1,45 @@
+---
+# Step of the transport layer of this node. Nodes work together only with nodes in the same step
+# or one step apart, so they move one step at a time.
+#  0  old settings, node certificate from the stack CA, trusts the stack CA
+#  1  transport settings, node certificate from the stack CA, trusts both CAs
+#  2  transport certificate, trusts both CAs
+#  3  transport certificate, trusts only the transport CA
+# -1  unknown, for example a stopped node or no elastic password yet
+# _ssl/certificates lists the files of the settings the node started with and reads them at every
+# call. A node loads a changed file after a few seconds.
+
+- name: Read the certificates Elasticsearch uses
+  ansible.builtin.uri:
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_ssl/certificates"
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: false
+  register: __elasticsearch_ssl_certificates
+  failed_when: false
+  no_log: "{{ elasticstack_no_log }}"
+  when: __elasticstack_password is defined
+
+- name: Set the transport step of the node
+  vars:
+    __elasticsearch_certificates: "{{ __elasticsearch_ssl_certificates.json | default([]) }}"
+    __elasticsearch_transport_key: >-
+      {{ __elasticsearch_certificates | selectattr('path', 'equalto', 'certs/' ~ ansible_hostname ~ '-transport.p12')
+         | selectattr('has_private_key') | map(attribute='issuer') | list }}
+    __elasticsearch_transport_trust: >-
+      {{ __elasticsearch_certificates | selectattr('path', 'equalto', 'certs/transport-ca.crt')
+         | map(attribute='subject_dn') | unique | list }}
+    __elasticsearch_transport_ca_dn: "CN={{ _elasticsearch_transport_ca_cn }}"
+  ansible.builtin.set_fact:
+    __elasticsearch_transport_step: >-
+      {{ -1 if __elasticsearch_ssl_certificates.status | default(0) != 200
+         else 0 if __elasticsearch_transport_key | length == 0
+         else 1 if __elasticsearch_transport_key != [__elasticsearch_transport_ca_dn]
+                   and __elasticsearch_transport_ca_dn in __elasticsearch_transport_trust
+                   and __elasticsearch_transport_trust | length > 1
+         else 2 if __elasticsearch_transport_key == [__elasticsearch_transport_ca_dn]
+                   and __elasticsearch_transport_ca_dn in __elasticsearch_transport_trust
+                   and __elasticsearch_transport_trust | length > 1
+         else 3 if __elasticsearch_transport_key == [__elasticsearch_transport_ca_dn]
+                   and __elasticsearch_transport_trust == [__elasticsearch_transport_ca_dn]
+         else -1 }}

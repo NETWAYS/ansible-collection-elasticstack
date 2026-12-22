@@ -51,3 +51,49 @@
         fail_msg: "{{ item }} was not found in cluster nodes"
         success_msg: "{{ item }} found in cluster nodes"
       loop: "{{ groups['elasticsearch'] }}"
+
+    - name: Read the certificate on the transport port
+      community.crypto.get_certificate:
+        host: localhost
+        port: 9300
+        asn1_base64: true
+      register: transport_cert
+
+    - name: Read the certificates Elasticsearch uses
+      ansible.builtin.uri:
+        url: "https://localhost:{{ elasticstack_elasticsearch_http_port }}/_ssl/certificates"
+        user: elastic
+        password: "{{ elastic_pass.stdout }}"
+        validate_certs: false
+      register: ssl_certificates
+
+    - name: Assert that the transport layer uses only the transport CA
+      ansible.builtin.assert:
+        that:
+          - "transport_cert.issuer == {'CN': 'Elasticsearch Transport CA'}"
+          - >-
+            ssl_certificates.json | selectattr('path', 'equalto', 'certs/transport-ca.crt')
+            | map(attribute='subject_dn') | unique | list == ['CN=Elasticsearch Transport CA']
+
+    # The HTTP certificate of the node comes from the CA of the stack, like the certificates of
+    # Kibana, Logstash and the Beats. The transport certificate is the counter check.
+    - name: Connect to the transport port with the HTTP and with the transport certificate
+      ansible.builtin.shell: |
+        P12_PASS=$(/usr/share/elasticsearch/bin/elasticsearch-keystore show xpack.security.http.ssl.keystore.secure_password)
+        export P12_PASS
+        dir=$(mktemp -d)
+        openssl pkcs12 -in "/etc/elasticsearch/certs/{{ ansible_hostname }}{{ item }}.p12" -nodes -passin env:P12_PASS -out "$dir/client.pem"
+        openssl s_client -connect localhost:9300 -tls1_2 -cert "$dir/client.pem" -key "$dir/client.pem" </dev/null 2>&1
+        rm -rf "$dir"
+      loop: ["", "-transport"]
+      register: transport_client
+      changed_when: false
+      failed_when: false
+
+    - name: Assert that only the transport certificate can connect
+      ansible.builtin.assert:
+        that:
+          - "'alert' in transport_client.results[0].stdout"
+          - "'alert' not in transport_client.results[1].stdout"
+          - transport_client.results[1].stdout_lines | select('match', '^DONE') | list | length == 1
+        fail_msg: The HTTP certificate could connect to the transport port or the transport certificate could not

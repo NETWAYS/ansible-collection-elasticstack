@@ -1,6 +1,6 @@
 # Ansible Role: Elasticsearch
 
-Installs and configures [Elasticsearch](https://www.elastic.co/elasticsearch) on Linux systems. The role manages `elasticsearch.yml` and the JVM configuration (heap and options). It creates a self-signed CA and a certificate for each node, enables transport and HTTP TLS, manages the keystore, and generates the initial passwords; the same CA is reused by the Logstash, Kibana and Beats roles for their own certificates. It configures cluster discovery for single- or multi-node setups and upgrades the nodes one at a time when you raise `elasticstack_version`.
+Installs and configures [Elasticsearch](https://www.elastic.co/elasticsearch) on Linux systems. The role manages `elasticsearch.yml` and the JVM configuration (heap and options). It creates a self-signed CA and a certificate for each node, enables transport and HTTP TLS, manages the keystore, and generates the initial passwords; the same CA is reused by the Logstash, Kibana and Beats roles for their own certificates. The transport layer between the nodes trusts only a second CA, which signs nothing but the transport certificates of the nodes, so the certificates of the other components cannot connect to it. It configures cluster discovery for single- or multi-node setups and upgrades the nodes one at a time when you raise `elasticstack_version`.
 
 Elasticsearch has no OSS package; with `elasticstack_variant: oss` the role stops.
 
@@ -26,8 +26,8 @@ Elasticsearch has no OSS package; with `elasticstack_variant: oss` the role stop
 Run only parts of the role with `--tags`:
 
 * `certificates`: only generate and distribute the TLS certificates.
-* `renew_es_cert`: force renewal of the Elasticsearch node certificate.
-* `renew_ca`: force renewal of the stack CA and all component certificates. Run it with all roles of the stack at once, a role that is not part of the run keeps its old certificate and CA.
+* `renew_es_cert`: force renewal of the Elasticsearch node certificates for HTTP and transport.
+* `renew_ca`: force renewal of the stack CA, the transport CA and all component certificates. Run it with all roles of the stack at once, a role that is not part of the run keeps its old certificate and CA.
 
 <!-- ANSIBLE DOCSMITH MAIN START -->
 ## Role variables<a id="variables"></a>
@@ -35,7 +35,6 @@ Run only parts of the role with `--tags`:
 | Variable | Description |
 |----------|-------------|
 | `elasticsearch_enable`<br>**Type**: `bool`<br>**Default**: `true` | Start and enable the Elasticsearch service. |
-| `elasticsearch_manage_yaml`<br>**Type**: `bool`<br>**Default**: `true` | Manage and overwrite elasticsearch.yml. |
 | `elasticsearch_config_backup`<br>**Type**: `bool`<br>**Default**: `false` | Keep a backup of elasticsearch.yml whenever the role changes it. |
 | `elasticsearch_clustername`<br>**Type**: `str`<br>**Default**: `"elasticsearch"` | Name of the Elasticsearch cluster (cluster.name). |
 | `elasticsearch_nodename`<br>**Type**: `str` | Name of this Elasticsearch node (node.name). Defaults to the host's ansible_hostname. |
@@ -65,8 +64,8 @@ Run only parts of the role with `--tags`:
 | `elasticsearch_ssl_verification_mode`<br>**Type**: `str`<br>**Default**: `"full"`<br>**Choices**: `full`, `certificate`, `none` | How certificates presented by the other party are verified (xpack.security.transport.ssl.verification_mode). |
 | `elasticsearch_tls_key_passphrase`<br>**Type**: `str`<br>**Default**: `"PleaseChangeMeIndividually"` | Passphrase for the generated Elasticsearch certificates. Overridden by elasticstack_cert_pass when that is set. |
 | `elasticsearch_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |
-| `elasticsearch_cert_expiration_buffer`<br>**Type**: `int`<br>**Default**: `30` | Renew the certificate when its remaining validity (in days) drops below this value. |
-| `elasticsearch_cert_will_expire_soon`<br>**Type**: `bool`<br>**Default**: `false` | Set to true to force renewal of the Elasticsearch certificate. Alternatively run the playbook with the renew_es_cert tag. |
+| `elasticsearch_cert_expiration_buffer`<br>**Type**: `int`<br>**Default**: `30` | Renew the HTTP and the transport certificate of a node when the remaining validity (in days) of one of them drops below this value. |
+| `elasticsearch_cert_will_expire_soon`<br>**Type**: `bool`<br>**Default**: `false` | Set to true to force renewal of the HTTP and the transport certificates of the nodes. Alternatively run the playbook with the renew_es_cert tag. |
 | `elasticsearch_extra_config`<br>**Type**: `dict` | Additional elasticsearch.yml settings, given as a mapping and rendered as YAML into the configuration (via to_nice_yaml). Unset by default. |
 | `elasticsearch_initialized_file`<br>**Type**: `str`<br>**Default**: `"{{ elasticstack_initial_passwords \| default('') \| dirname }}/cluster_initialized"` | Marker file the role writes once the cluster is initialised, used to detect an existing setup. Advanced; usually left at its default. |
 | `elasticsearch_freshstart`<br>**Type**: `dict`<br>**Default**: `{'changed': False}` | Internal state used by the role to detect a fresh install. Do not set manually. |

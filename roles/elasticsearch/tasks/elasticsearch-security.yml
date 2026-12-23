@@ -743,9 +743,8 @@
         rm -rf /var/cache/*
       changed_when: false
 
-    - name: Set persistent watermarks to very high values in Docker # noqa: risky-shell-pipe
+    - name: Set persistent watermarks to very high values in Docker
       ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
         curl
         -k
         -X PUT
@@ -829,9 +828,8 @@
   ansible.builtin.set_fact:
     elaticsearch_cluster_set_up: true
 
-- name: Create initial passwords # noqa: risky-shell-pipe
+- name: Create initial passwords
   ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
     /usr/share/elasticsearch/bin/elasticsearch-setup-passwords auto -b >
     {{ elasticstack_initial_passwords }}
   when: inventory_hostname == elasticstack_ca_host
@@ -848,5 +846,3 @@
     group: root
     mode: 0600
   when: inventory_hostname == elasticstack_ca_host
-
-# Maybe make sure that Elasticsearch is using the right protocol http(s) to connect, even in newly setup clusters

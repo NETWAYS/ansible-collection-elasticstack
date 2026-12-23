@@ -5,9 +5,9 @@
     path: "/etc/logstash/conf.d/{{ pipelinename.name }}"
   register: "logstash_pipeline_stat"
 
+# No pipefail on purpose, grep returns 1 when pipelines.yml has no source line for the pipeline
 - name: Check who managed pipeline in last run # noqa: risky-shell-pipe
   ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
     grep -e '^# source:{{ pipelinename.name }}' /etc/logstash/pipelines.yml |
     cut -d: -f3
   register: "logstash_pipeline_manager"

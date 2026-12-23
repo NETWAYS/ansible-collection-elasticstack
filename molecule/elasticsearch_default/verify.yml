@@ -5,14 +5,17 @@
     elasticstack_elasticsearch_http_port: 9200
     elasticstack_initial_passwords: /usr/share/elasticsearch/initial_passwords
   tasks:
-    - name: Fetch Elastic password # noqa: risky-shell-pipe
-      ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-        grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
-        awk {' print $4 '}
-      register: elastic_pass
-      changed_when: false
+    - name: Read the file with the initial passwords
+      ansible.builtin.slurp:
+        src: "{{ elasticstack_initial_passwords }}"
+      register: initial_passwords
       run_once: true
+
+    - name: Pick the password of elastic
+      ansible.builtin.set_fact:
+        elastic_pass: >-
+          {{ initial_passwords.content | b64decode
+             | regex_findall('^PASSWORD elastic = (\S+)$', multiline=True) | first }}
 
     - name: Check Elasticsearch cluster health
       ansible.builtin.uri:
@@ -20,7 +23,7 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         validate_certs: false
         status_code: 200
         return_content: true
@@ -35,7 +38,7 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         validate_certs: false
         status_code: 200
         return_content: true
@@ -63,7 +66,7 @@
       ansible.builtin.uri:
         url: "https://localhost:{{ elasticstack_elasticsearch_http_port }}/_ssl/certificates"
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         validate_certs: false
       register: ssl_certificates
 

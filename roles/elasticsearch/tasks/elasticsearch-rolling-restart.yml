@@ -96,7 +96,6 @@
     delay: 30
 
 # Enable the allocation only when the node is back, otherwise its replicas get copied elsewhere
-# grep fails as well when curl gets no answer, so the pipe needs no pipefail
 - name: Confirm the node joins the cluster # noqa: risky-shell-pipe
   ansible.builtin.shell: >
     curl

@@ -38,17 +38,6 @@
     - name: Set versions for components
       ansible.builtin.import_tasks: elasticstack-versions.yml
 
-    - name: Fetch passwords if passwords are initialized
-      ansible.builtin.import_tasks: elasticstack-passwords.yml
-      # The elasticsearch role needs the password for its API calls, the restart node by node and the
-      # rolling upgrade, also without a full stack and with --tags. The file is read once for all
-      # hosts of the batch, with the when of the first host. That host can be one without
-      # Elasticsearch, so the condition must be the same for every host of the batch.
-      when: >-
-        elasticstack_full_stack | bool
-        or groups[elasticstack_elasticsearch_group_name] | default([]) | intersect(ansible_play_batch) | length > 0
-      tags: always
-
     - name: Set elasticstack_globals_set for other roles to skip this role
       ansible.builtin.set_fact:
         elasticstack_globals_set: true
@@ -63,4 +52,14 @@
       ansible.builtin.set_fact:
         _elasticstack_role_imported: true
       # Keep this the last task in the block. The block's when: is re-evaluated before every
-      # task, so anything below this line is skipped even on the first run.
+      # task, so a task below this one in the block is skipped even on the first run.
+
+# Outside the block "Include elasticstack role", which runs only once per host. The elasticsearch
+# role creates the passwords file at its end, so a role that starts later in the same run reads it
+# here.
+- name: Fetch passwords if passwords are initialized
+  ansible.builtin.import_tasks: elasticstack-passwords.yml
+  when: >-
+    elasticstack_full_stack | bool
+    or inventory_hostname in groups[elasticstack_elasticsearch_group_name] | default([])
+  tags: always

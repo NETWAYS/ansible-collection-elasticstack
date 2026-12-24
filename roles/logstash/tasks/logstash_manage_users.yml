@@ -5,46 +5,31 @@
     msg: logstash user password must be at least 6 characters long.
   when: logstash_user_password | length < 6
 
-- name: Read the elastic password
+- name: Stop when the elastic password is missing
+  ansible.builtin.assert:
+    that: __elasticstack_password | default('') | length > 0
+    fail_msg: >-
+      No password for elastic from {{ elasticstack_initial_passwords }} on
+      {{ elasticstack_ca_host }}. The elasticsearch role creates the file, so it has to run before
+      the logstash role.
+    quiet: true
+  when: logstash_create_role | bool or logstash_create_user | bool
   tags:
     - configuration
     - logstash_configuration
-  block:
-    - name: Read the file with the initial passwords
-      ansible.builtin.slurp:
-        src: "{{ elasticstack_initial_passwords }}"
-      register: __logstash_initial_passwords
-      # The check below reports a failed read, no_log would hide the reason here
-      failed_when: false
-      no_log: "{{ elasticstack_no_log }}"
-      delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
 
-    - name: Pick the password of elastic
-      ansible.builtin.set_fact:
-        __logstash_elastic_password: >-
-          {{ __logstash_initial_passwords.content | default('') | b64decode
-             | regex_findall('^PASSWORD elastic = (\S+)$', multiline=True) | first | default('') }}
-      no_log: "{{ elasticstack_no_log }}"
-
-    - name: Stop when the elastic password is missing
-      ansible.builtin.assert:
-        that: __logstash_elastic_password | length > 0
-        fail_msg: >-
-          No password for elastic in {{ elasticstack_initial_passwords }} on
-          {{ elasticstack_ca_host }}. {{ __logstash_initial_passwords.msg | default('') }}
-        quiet: true
-
-- name: Install the elasticsearch Python library for the two tasks below
+- name: Install the elasticsearch Python library for the modules elasticsearch_role and elasticsearch_user
   when: logstash_create_role | bool or logstash_create_user | bool
   block:
     # The pip module needs packaging in the system Python, and python3 -m venv needs
     # python3-venv on Debian and Ubuntu
-    - name: Install the packages its virtual environment needs
+    - name: Install the packages for the virtual environment of the elasticsearch Python library
       ansible.builtin.package:
         name: "{{ ['python3-packaging'] + (['python3-venv'] if ansible_os_family == 'Debian' else []) }}"
 
-    # The two modules need version 8 of the library. The distribution packages are version 7
-    # on Ubuntu 22.04 and EL 9 and version 9 on newer releases.
+    # elasticsearch_role and elasticsearch_user need version 8 of the elasticsearch Python library.
+    # The distribution packages are version 7 on Ubuntu 22.04 and EL 9 and version 9 on newer
+    # releases.
     - name: Install the elasticsearch Python library into its own virtual environment
       ansible.builtin.pip:
         name: "elasticsearch>=8,<9"
@@ -61,7 +46,7 @@
     state: present
     host: "https://{{ hostvars[elasticstack_ca_host].ansible_default_ipv4.address }}:{{ elasticstack_elasticsearch_http_port }}"
     auth_user: elastic
-    auth_pass: "{{ __logstash_elastic_password }}"
+    auth_pass: "{{ __elasticstack_password }}"
     verify_certs: true
     ca_certs: "{{ logstash_certs_dir }}/ca.crt"
   vars:
@@ -80,7 +65,7 @@
     state: present
     host: "https://{{ hostvars[elasticstack_ca_host].ansible_default_ipv4.address }}:{{ elasticstack_elasticsearch_http_port }}"
     auth_user: elastic
-    auth_pass: "{{ __logstash_elastic_password }}"
+    auth_pass: "{{ __elasticstack_password }}"
     verify_certs: true
     ca_certs: "{{ logstash_certs_dir }}/ca.crt"
   vars:

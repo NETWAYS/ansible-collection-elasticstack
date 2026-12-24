@@ -90,32 +90,15 @@
     - renew_ca
     - renew_kibana_cert
 
-- name: Read the Kibana password
+- name: Stop when the Kibana password is missing
+  ansible.builtin.assert:
+    that: __elasticstack_kibana_system_password | default('') | length > 0
+    fail_msg: >-
+      No password for kibana_system from {{ elasticstack_initial_passwords }} on
+      {{ elasticstack_ca_host }}. The elasticsearch role creates the file, so it has to run before
+      the kibana role.
+    quiet: true
   when: elasticstack_full_stack | bool
-  block:
-    - name: Read the file with the initial passwords
-      ansible.builtin.slurp:
-        src: "{{ elasticstack_initial_passwords }}"
-      register: __kibana_initial_passwords
-      # The check below reports a failed read, no_log would hide the reason here
-      failed_when: false
-      no_log: "{{ elasticstack_no_log }}"
-      delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-
-    - name: Pick the password of kibana_system
-      ansible.builtin.set_fact:
-        __kibana_system_password: >-
-          {{ __kibana_initial_passwords.content | default('') | b64decode
-             | regex_findall('^PASSWORD kibana_system = (\S+)$', multiline=True) | first | default('') }}
-      no_log: "{{ elasticstack_no_log }}"
-
-    - name: Stop when the Kibana password is missing
-      ansible.builtin.assert:
-        that: __kibana_system_password | length > 0
-        fail_msg: >-
-          No password for kibana_system in {{ elasticstack_initial_passwords }} on
-          {{ elasticstack_ca_host }}. {{ __kibana_initial_passwords.msg | default('') }}
-        quiet: true
 
 - name: Import the tasks for the encryption keys
   ansible.builtin.import_tasks: kibana_encryption_keys.yml

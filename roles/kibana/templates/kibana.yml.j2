@@ -14,7 +14,7 @@ elasticsearch.sniffInterval: {{ kibana_sniff_interval }}
     {%- endif +%}
 elasticsearch.hosts: [{% for host in kibana_elasticsearch_hosts %}"https://{{ host }}:{{ elasticstack_elasticsearch_http_port }}"{% if not loop.last %},{% endif %}{% endfor %}]
 elasticsearch.username: "kibana_system"
-elasticsearch.password: "{{ __kibana_system_password }}"
+elasticsearch.password: "{{ __elasticstack_kibana_system_password }}"
 elasticsearch.ssl.certificateAuthorities:  "/etc/kibana/certs/ca.crt"
 {% if "localhost" in kibana_elasticsearch_hosts %}
 elasticsearch.ssl.verificationMode: certificate

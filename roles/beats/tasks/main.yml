@@ -47,43 +47,24 @@
     - renew_ca
     - renew_beats_cert
 
-# Only the default credentials of a full stack use the generated password of the elastic user
-- name: Read the Beats password
+- name: Stop when the Beats password is missing
+  ansible.builtin.assert:
+    that: __elasticstack_password | default('') | length > 0
+    fail_msg: >-
+      No password for elastic from {{ elasticstack_initial_passwords }} on
+      {{ elasticstack_ca_host }}. The elasticsearch role creates the file, so it has to run before
+      the beats role.
+    quiet: true
   when:
     - elasticstack_full_stack | bool
     - beats_elasticsearch_password | length == 0
     - beats_elasticsearch_api_key | length == 0
-  # The Beats configuration reads the password, so the tasks also run with its tags
   tags:
     - configuration
     - beats_configuration
     - beats_filebeat_configuration
     - beats_auditbeat_configuration
     - beats_metricbeat_configuration
-  block:
-    - name: Read the file with the initial passwords
-      ansible.builtin.slurp:
-        src: "{{ elasticstack_initial_passwords }}"
-      register: __beats_initial_passwords
-      # The check below reports a failed read, no_log would hide the reason here
-      failed_when: false
-      no_log: "{{ elasticstack_no_log }}"
-      delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-
-    - name: Pick the password of elastic
-      ansible.builtin.set_fact:
-        __beats_elastic_password: >-
-          {{ __beats_initial_passwords.content | default('') | b64decode
-             | regex_findall('^PASSWORD elastic = (\S+)$', multiline=True) | first | default('') }}
-      no_log: "{{ elasticstack_no_log }}"
-
-    - name: Stop when the Beats password is missing
-      ansible.builtin.assert:
-        that: __beats_elastic_password | length > 0
-        fail_msg: >-
-          No password for elastic in {{ elasticstack_initial_passwords }} on
-          {{ elasticstack_ca_host }}. {{ __beats_initial_passwords.msg | default('') }}
-        quiet: true
 
 - name: Set the Elasticsearch hosts the Beats ship to
   ansible.builtin.set_fact:

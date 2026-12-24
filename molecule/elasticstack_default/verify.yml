@@ -22,13 +22,17 @@
         elasticsearch_ca: "{{ groups[elasticstack_elasticsearch_group_name][0] }}"
       when: elasticsearch_ca is undefined
 
-    - name: fetch Elastic password
-      ansible.builtin.shell: |
-        grep "PASSWORD elastic " /usr/share/elasticsearch/initial_passwords |
-        awk {' print $4 '}
-      register: elastic_pass
-      changed_when: false
+    - name: Read the file with the initial passwords
+      ansible.builtin.slurp:
+        src: "{{ elasticstack_initial_passwords }}"
+      register: initial_passwords
       delegate_to: "{{ elasticsearch_ca }}"
+
+    - name: Pick the password of elastic
+      ansible.builtin.set_fact:
+        elastic_pass: >-
+          {{ initial_passwords.content | b64decode
+             | regex_findall('^PASSWORD elastic = (\S+)$', multiline=True) | first }}
 
     # The default pipelines set no index, so Logstash 8 writes to the data stream logs-generic-default
     # https://www.elastic.co/docs/reference/logstash/plugins/plugins-outputs-elasticsearch#plugins-outputs-elasticsearch-data_stream
@@ -38,7 +42,7 @@
         method: GET
         force_basic_auth: yes
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         status_code: [200, 404]
         validate_certs: false
       register: logstash_count
@@ -62,7 +66,7 @@
         method: GET
         force_basic_auth: yes
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         validate_certs: false
       register: metricbeat_count
       until: metricbeat_count.json.count | default(0) > 0
@@ -92,7 +96,7 @@
             curl
             -s
             --cacert /etc/kibana/certs/ca.crt
-            -u elastic:{{ elastic_pass.stdout }}
+            -u elastic:{{ elastic_pass }}
             https://{{ ansible_hostname }}:5601/api/status
           register: curl_out
           failed_when:
@@ -116,7 +120,7 @@
         method: GET
         force_basic_auth: yes
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         return_content: yes
         status_code: 200
         validate_certs: false
@@ -132,7 +136,7 @@
         method: GET
         force_basic_auth: yes
         user: elastic
-        password: "{{ elastic_pass.stdout }}"
+        password: "{{ elastic_pass }}"
         return_content: yes
         status_code: 200
         validate_certs: false

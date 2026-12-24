@@ -90,15 +90,14 @@
     - renew_ca
     - renew_kibana_cert
 
-- name: Fetch Kibana password # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-    grep "PASSWORD kibana_system " {{ elasticstack_initial_passwords }} |
-    awk {' print $4 '}
-  register: __kibana_system_password
-  changed_when: false
-  no_log: "{{ elasticstack_no_log }}"
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+- name: Stop when the Kibana password is missing
+  ansible.builtin.assert:
+    that: __elasticstack_kibana_system_password | default('') | length > 0
+    fail_msg: >-
+      No password for kibana_system from {{ elasticstack_initial_passwords }} on
+      {{ elasticstack_ca_host }}. The elasticsearch role creates the file, so it has to run before
+      the kibana role.
+    quiet: true
   when: elasticstack_full_stack | bool
 
 - name: Import the tasks for the encryption keys

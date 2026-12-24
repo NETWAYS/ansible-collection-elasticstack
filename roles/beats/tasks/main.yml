@@ -47,17 +47,18 @@
     - renew_ca
     - renew_beats_cert
 
-- name: Fetch Beats password # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-    grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
-    awk {' print $4 '}
-  register: __beats_elastic_password
-  changed_when: false
-  no_log: "{{ elasticstack_no_log }}"
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-  when: elasticstack_full_stack | bool
-  # The Beats configuration reads the password, so the task also runs with its tags
+- name: Stop when the Beats password is missing
+  ansible.builtin.assert:
+    that: __elasticstack_password | default('') | length > 0
+    fail_msg: >-
+      No password for elastic from {{ elasticstack_initial_passwords }} on
+      {{ elasticstack_ca_host }}. The elasticsearch role creates the file, so it has to run before
+      the beats role.
+    quiet: true
+  when:
+    - elasticstack_full_stack | bool
+    - beats_elasticsearch_password | length == 0
+    - beats_elasticsearch_api_key | length == 0
   tags:
     - configuration
     - beats_configuration

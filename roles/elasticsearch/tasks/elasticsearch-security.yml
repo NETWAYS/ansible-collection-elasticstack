@@ -718,22 +718,11 @@
   retries: 5
   delay: 10
 
-- name: Fetch Elastic password # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-    grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
-    awk {' print $4 '}
-  register: elasticstack_password
-  changed_when: false
-  no_log: "{{ elasticstack_no_log }}"
-  delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
-  when: elasticsearch_passwords_file.stat.exists | bool
-
 - name: Check for API availability with elastic password
   ansible.builtin.uri:
     url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}"
     user: elastic
-    password: "{{ elasticstack_password.stdout }}"
+    password: "{{ __elasticstack_password }}"
     validate_certs: false
   register: elasticsearch_api_status
   changed_when: false
@@ -754,13 +743,12 @@
         rm -rf /var/cache/*
       changed_when: false
 
-    - name: Set persistent watermarks to very high values in Docker # noqa: risky-shell-pipe
+    - name: Set persistent watermarks to very high values in Docker
       ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
         curl
         -k
         -X PUT
-        "https://elastic:{{ elasticstack_password.stdout }}@{{ elasticsearch_api_host }}:9200/_cluster/settings"
+        "https://elastic:{{ __elasticstack_password }}@{{ elasticsearch_api_host }}:9200/_cluster/settings"
         -H 'Content-Type: application/json' -d
         '
         {
@@ -775,7 +763,7 @@
       changed_when: false
       no_log: "{{ elasticstack_no_log }}"
       when:
-        - elasticstack_password.stdout is defined
+        - __elasticstack_password is defined
 
 # A failed restart node by node can leave the shard allocation at primaries, then the cluster never
 # gets green. Handlers ignore always sections, so the next run enables it again here. Any other
@@ -784,7 +772,7 @@
   ansible.builtin.uri:
     url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/settings?flat_settings=true"
     user: elastic
-    password: "{{ elasticstack_password.stdout }}"
+    password: "{{ __elasticstack_password }}"
     validate_certs: false
   register: __elasticsearch_cluster_settings
   changed_when: false
@@ -800,7 +788,7 @@
     body: '{ "persistent": { "cluster.routing.allocation.enable": null }}'
     body_format: json
     user: elastic
-    password: "{{ elasticstack_password.stdout }}"
+    password: "{{ __elasticstack_password }}"
     validate_certs: false
   changed_when: true
   no_log: "{{ elasticstack_no_log }}"
@@ -816,7 +804,7 @@
   ansible.builtin.uri:
     url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health?pretty"
     user: elastic
-    password: "{{ elasticstack_password.stdout }}"
+    password: "{{ __elasticstack_password }}"
     validate_certs: false
   register: elasticsearch_cluster_status
   changed_when: false
@@ -840,9 +828,8 @@
   ansible.builtin.set_fact:
     elaticsearch_cluster_set_up: true
 
-- name: Create initial passwords # noqa: risky-shell-pipe
+- name: Create initial passwords
   ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
     /usr/share/elasticsearch/bin/elasticsearch-setup-passwords auto -b >
     {{ elasticstack_initial_passwords }}
   when: inventory_hostname == elasticstack_ca_host
@@ -859,5 +846,3 @@
     group: root
     mode: 0600
   when: inventory_hostname == elasticstack_ca_host
-
-# Maybe make sure that Elasticsearch is using the right protocol http(s) to connect, even in newly setup clusters

@@ -98,7 +98,6 @@
 # Enable the allocation only when the node is back, otherwise its replicas get copied elsewhere
 - name: Confirm the node joins the cluster # noqa: risky-shell-pipe
   ansible.builtin.shell: >
-    if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
     curl
     -k
     -u elastic:{{ __elasticstack_password }}

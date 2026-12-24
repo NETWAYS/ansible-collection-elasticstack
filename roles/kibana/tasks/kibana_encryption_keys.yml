@@ -5,9 +5,8 @@
   delegate_to: "{{ _kibana_encryption_keys_host | default(omit, true) }}"
   run_once: true
   block:
-    - name: Generate encryption key # noqa: risky-shell-pipe
+    - name: Generate encryption key
       ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
         umask 077;
         openssl rand -base64 36 >
         {{ _kibana_encryption_keys_dir }}/encryption_key
@@ -23,9 +22,8 @@
       no_log: "{{ elasticstack_no_log }}"
       when: kibana_encryption_key | length == 0
 
-    - name: Generate saved objects encryption key # noqa: risky-shell-pipe
+    - name: Generate saved objects encryption key
       ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
         umask 077;
         openssl rand -base64 36 >
         {{ _kibana_encryption_keys_dir }}/savedobjects_encryption_key

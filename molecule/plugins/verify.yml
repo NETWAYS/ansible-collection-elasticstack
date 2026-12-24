@@ -5,13 +5,16 @@
     elasticstack_elasticsearch_http_port: 9200
     elasticstack_initial_passwords: /usr/share/elasticsearch/initial_passwords
   tasks:
-    - name: Fetch Elastic password # noqa: risky-shell-pipe
-      ansible.builtin.shell: >
-        if test -n "$(ps -p $$ | grep bash)"; then set -o pipefail; fi;
-        grep "PASSWORD elastic" {{ elasticstack_initial_passwords }} |
-        awk {' print $4 '}
-      register: elasticstack_password
-      changed_when: false
+    - name: Read the file with the initial passwords
+      ansible.builtin.slurp:
+        src: "{{ elasticstack_initial_passwords }}"
+      register: initial_passwords
+
+    - name: Pick the password of elastic
+      ansible.builtin.set_fact:
+        elasticstack_password: >-
+          {{ initial_passwords.content | b64decode
+             | regex_findall('^PASSWORD elastic = (\S+)$', multiline=True) | first }}
 
     # --- cert_info ---
 
@@ -65,7 +68,7 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elasticstack_password.stdout }}"
+        password: "{{ elasticstack_password }}"
         validate_certs: false
         status_code: 200
       register: role_result
@@ -85,7 +88,7 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elasticstack_password.stdout }}"
+        password: "{{ elasticstack_password }}"
         validate_certs: false
         status_code: 200
       register: user_result
@@ -104,7 +107,7 @@
         state: absent
         host: "https://localhost:{{ elasticstack_elasticsearch_http_port }}"
         auth_user: elastic
-        auth_pass: "{{ elasticstack_password.stdout }}"
+        auth_pass: "{{ elasticstack_password }}"
         verify_certs: false
 
     - name: Assert Elasticsearch user was deleted
@@ -113,7 +116,7 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elasticstack_password.stdout }}"
+        password: "{{ elasticstack_password }}"
         validate_certs: false
         status_code: 404
 
@@ -123,7 +126,7 @@
         state: absent
         host: "https://localhost:{{ elasticstack_elasticsearch_http_port }}"
         auth_user: elastic
-        auth_pass: "{{ elasticstack_password.stdout }}"
+        auth_pass: "{{ elasticstack_password }}"
         verify_certs: false
 
     - name: Assert Elasticsearch role was deleted
@@ -132,6 +135,6 @@
         method: GET
         force_basic_auth: true
         user: elastic
-        password: "{{ elasticstack_password.stdout }}"
+        password: "{{ elasticstack_password }}"
         validate_certs: false
         status_code: 404

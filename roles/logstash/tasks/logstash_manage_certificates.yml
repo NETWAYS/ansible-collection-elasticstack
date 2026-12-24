@@ -156,8 +156,7 @@
         state: absent
       when: logstash_move_cert_zip_ansible_controller.changed
 
-# The passphrases go over stdin, so they are not in the process list. --pass and --ca-pass
-# without a value make certutil read them from stdin, the CA passphrase first.
+# The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
 - name: Create the PKCS#12 certificate for the Elasticsearch output
   ansible.builtin.command:
     argv:

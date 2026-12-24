@@ -140,8 +140,7 @@
     - renew_ca
     - renew_kibana_cert
 
-# The passphrases go over stdin, so they are not in the process list. --pass and --ca-pass
-# without a value make certutil read them from stdin, the CA passphrase first.
+# The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
 - name: Create individual certificates for Kibana
   ansible.builtin.command:
     argv:

@@ -297,8 +297,7 @@
     - renew_ca
     - renew_es_cert
   block:
-    # The passphrases go over stdin, so they are not in the process list. --pass and --ca-pass
-    # without a value make certutil read them from stdin, the CA passphrase first.
+    # The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
     - name: Configure ca on elasticstack_ca_host
       ansible.builtin.command:
         argv:

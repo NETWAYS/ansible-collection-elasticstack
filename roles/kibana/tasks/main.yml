@@ -19,6 +19,7 @@
 - name: Set common password for common certificates
   ansible.builtin.set_fact:
     kibana_tls_key_passphrase: "{{ elasticstack_cert_pass }}"
+  no_log: "{{ elasticstack_no_log }}"
   when:
     - elasticstack_cert_pass is defined
   tags: always
@@ -135,6 +136,7 @@
     group: kibana
     mode: "0660"
     backup: "{{ kibana_config_backup }}"
+  no_log: "{{ elasticstack_no_log }}"
   notify:
     - Restart Kibana
   when: kibana_manage_yaml | bool

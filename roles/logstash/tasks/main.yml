@@ -244,6 +244,7 @@
   ansible.builtin.include_tasks: manage_pipeline.yml
   loop_control:
     loop_var: pipelinename
+    label: "{{ pipelinename.name }}"
   when:
     - logstash_pipelines is defined
     - not logstash_no_pipelines | bool
@@ -274,6 +275,7 @@
         owner: root
         group: logstash
         mode: "0640"
+      no_log: "{{ elasticstack_no_log }}"
       notify:
         - Restart Logstash noauto
 
@@ -284,6 +286,7 @@
         owner: root
         group: logstash
         mode: "0640"
+      no_log: "{{ elasticstack_no_log }}"
       notify:
         - Restart Logstash noauto
 
@@ -310,6 +313,7 @@
         owner: root
         group: logstash
         mode: "0640"
+      no_log: "{{ elasticstack_no_log }}"
       notify:
         - Restart Logstash noauto
 
@@ -320,6 +324,7 @@
         owner: root
         group: logstash
         mode: "0640"
+      no_log: "{{ elasticstack_no_log }}"
       notify:
         - Restart Logstash noauto
 

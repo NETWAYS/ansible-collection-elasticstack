@@ -49,6 +49,7 @@
     owner: root
     group: logstash
     mode: "0640"
+  no_log: "{{ elasticstack_no_log }}"
   when: pipelinename.input is defined
   notify:
     - Restart Logstash noauto
@@ -61,6 +62,7 @@
     owner: root
     group: logstash
     mode: "0640"
+  no_log: "{{ elasticstack_no_log }}"
   when: pipelinename.output is defined
   notify:
     - Restart Logstash noauto

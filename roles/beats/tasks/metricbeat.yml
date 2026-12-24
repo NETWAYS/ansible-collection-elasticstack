@@ -50,6 +50,7 @@
     owner: root
     group: root
     mode: "0640"
+  no_log: "{{ elasticstack_no_log }}"
   notify:
     - Restart Metricbeat
   tags:

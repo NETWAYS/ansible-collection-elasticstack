@@ -162,6 +162,7 @@
       - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-beats.zip"
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-beats.zip"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
+  no_log: "{{ elasticstack_no_log }}"
   when: beats_logstash_tls | bool
   tags:
     - certificates

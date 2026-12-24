@@ -96,22 +96,20 @@
     delay: 30
 
 # Enable the allocation only when the node is back, otherwise its replicas get copied elsewhere
-- name: Confirm the node joins the cluster # noqa: risky-shell-pipe
-  ansible.builtin.shell: >
-    curl
-    -k
-    -u elastic:{{ __elasticstack_password }}
-    -s
-    -m 2
-    'https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name'
-    | grep
-    -E
-    '^{{ elasticsearch_nodename }}$'
+- name: Confirm the node joins the cluster
+  ansible.builtin.uri:
+    url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cat/nodes?h=name&format=json"
+    method: GET
+    user: elastic
+    password: "{{ __elasticstack_password }}"
+    validate_certs: no
+    timeout: 2
   register: __elasticsearch_node_joined
-  until: __elasticsearch_node_joined.rc == 0
+  until: >-
+    __elasticsearch_node_joined.status | default(0) == 200
+    and elasticsearch_nodename in (__elasticsearch_node_joined.json | map(attribute='name') | list)
   retries: 200
   delay: 3
-  changed_when: false
 
 # The node is back, the cluster can allocate its replicas again
 - name: Enable shard allocation for the cluster

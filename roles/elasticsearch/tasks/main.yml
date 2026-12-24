@@ -41,6 +41,7 @@
 - name: Set common password for common certificates
   ansible.builtin.set_fact:
     elasticsearch_tls_key_passphrase: "{{ elasticstack_cert_pass }}"
+  no_log: "{{ elasticstack_no_log }}"
   when:
     - elasticstack_cert_pass is defined
   tags: always

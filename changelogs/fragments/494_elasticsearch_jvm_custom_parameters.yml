@@ -1,0 +1,6 @@
+bugfixes:
+  - The ``elasticsearch`` role never wrote ``elasticsearch_jvm_custom_parameters`` into the JVM
+    options (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/494). The role now
+    writes each list item as a line into ``jvm.options.d/90-custom.options``, so options set
+    before take effect with the next run. Without ``elasticsearch_jvm_custom_parameters`` the role
+    removes ``90-custom.options``.

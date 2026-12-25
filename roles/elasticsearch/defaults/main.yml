@@ -8,15 +8,12 @@ elasticsearch_datapath: /var/lib/elasticsearch
 elasticsearch_create_datapath: false
 elasticsearch_logpath: /var/log/elasticsearch
 elasticsearch_create_logpath: false
-elasticsearch_heap: "{{ [[(ansible_memtotal_mb // 1024) // 2, 30] | min, 1] | max }}"
 elasticsearch_check_calculation: false
 elasticsearch_clustername: elasticsearch
 elasticsearch_conf_dir: "/etc/elasticsearch/"
 elasticsearch_group: elasticsearch
 elasticsearch_api_host: localhost
 
-# JVM custom parameters
-elasticsearch_jvm_custom_parameters: ''
 elasticsearch_heap_dump_path: "/var/lib/elasticsearch"
 
 elasticsearch_jna_workaround: false

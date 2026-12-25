@@ -17,9 +17,11 @@
     elasticstack_release: "{{ lookup('env', 'ELASTIC_RELEASE') | int}}"
     elasticstack_full_stack: false
     elasticstack_no_log: false
-    # Logstash 8.4 does not know the SSL options of the Beats input the role writes, they came
-    # with 8.8. logstash_pipelines tests the input with TLS.
+    # Logstash 8.4 does not know the SSL options the role writes into the Beats input and the
+    # Elasticsearch output. The options came with 8.8. logstash_pipelines tests the input and the
+    # output.
     logstash_beats_tls: false
+    logstash_elasticsearch_output: false
   tasks:
 
     - name: Set Filebeat version for 8.x

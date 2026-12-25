@@ -3,7 +3,9 @@
 - name: Check the length of logstash user password
   ansible.builtin.fail:
     msg: logstash user password must be at least 6 characters long.
-  when: logstash_user_password | length < 6
+  when:
+    - logstash_user_password | length > 0
+    - logstash_user_password | length < 6
 
 - name: Stop when the elastic password is missing
   ansible.builtin.assert:
@@ -57,7 +59,7 @@
   netways.elasticstack.elasticsearch_user:
     name: "{{ logstash_user_name }}"
     fullname: "{{ logstash_user_fullname }}"
-    password: "{{ logstash_user_password }}"
+    password: "{{ _logstash_user_password }}"
     email: "{{ logstash_user_email }}"
     roles:
       - "{{ logstash_role_name }}"

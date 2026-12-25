@@ -43,6 +43,11 @@
     # prepare.yml creates only a certificate and a key, no CA. The scenario tests TLS without
     # client certificates, the full stack scenario tests it with them.
     logstash_beats_tls_client_authentication: none
+    # The scenario has no Elasticsearch. The syntax check in verify.yml checks the default
+    # Elasticsearch output with the login and the CA file. prepare.yml creates no CA, so the
+    # self-signed certificate of the Beats input takes the place of the CA file.
+    logstash_user_password: LogstashWriterPass
+    logstash_elasticsearch_ca_file: "/etc/logstash/certs/{{ inventory_hostname }}-server.crt"
   tasks:
     - name: "Include Elastics repos role"
       ansible.builtin.include_role:

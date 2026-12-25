@@ -38,6 +38,7 @@ logstash_pipelines:
 #     source: https://github.com/widhalmt/shipper-logstash-pipeline.git
 logstash_elasticsearch_output: true
 logstash_validate_after_inactivity: '300'
+logstash_elasticsearch_ca_file: ""
 logstash_beats_input: true
 logstash_beats_tls: true
 logstash_beats_tls_client_authentication: required
@@ -73,7 +74,7 @@ logstash_role_indicies_privileges:
   - manage_ilm
 logstash_create_user: true
 logstash_user_name: logstash_writer
-logstash_user_password: password
+logstash_user_password: ""
 logstash_user_email: ""
 logstash_user_fullname: "Internal Logstash User"
 

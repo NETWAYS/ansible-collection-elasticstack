@@ -1,0 +1,12 @@
+breaking_changes:
+  - With ``elasticstack_full_stack`` set to ``false`` the default Elasticsearch output of the
+    logstash role uses https and logs in with ``logstash_user_name`` and ``logstash_user_password``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/608). Before, the output
+    sent without TLS and without a login. The role stops when it writes the default Elasticsearch
+    output and ``logstash_user_password`` is empty.
+minor_changes:
+  - The new variable ``logstash_elasticsearch_ca_file`` sets the file with the CA certificates the
+    default Elasticsearch output of the logstash role checks Elasticsearch against. When
+    ``logstash_elasticsearch_ca_file`` is empty, a full stack uses the CA of the collection, and
+    with ``elasticstack_full_stack`` set to ``false`` Logstash trusts the CAs of the Java runtime
+    that runs Logstash.

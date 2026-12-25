@@ -98,6 +98,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_redis_ssl_supported_protocols`<br>**Type**: `str` | TLS protocol version accepted on the Redis outputs (for example "TLSv1.3"). Rendered only when logstash_redis_tls is true. |
 | `logstash_redis_ssl_verification_mode`<br>**Type**: `str` | Certificate verification mode for the Redis outputs ("full" or "none"). Rendered only when logstash_redis_tls is true. |
 | `logstash_elasticsearch`<br>**Type**: `list` of `str` | Elasticsearch hosts for the default output. When it is not set and elasticstack_full_stack is true, the role fills it with the addresses of the hosts in the inventory group named in elasticstack_elasticsearch_group_name, picked by elasticstack_address_mode and elasticstack_node_address. Without that group it defaults to localhost. |
+| `logstash_elasticsearch_ca_file`<br>**Type**: `str`<br>**Default**: `""` | File with the CA certificates Logstash checks the certificate of Elasticsearch against, as a path on the Logstash hosts. The Elasticsearch output takes only one file, so several CAs go into the same file. When empty, the role uses the CA the collection created with elasticstack_full_stack true. With elasticstack_full_stack false the role sets no CA, and Logstash trusts the CAs of the Java runtime that runs Logstash. The CAs of the Java runtime are enough when Elasticsearch has a certificate from a public CA, for example on Elastic Cloud. |
 | `logstash_validate_after_inactivity`<br>**Type**: `str`<br>**Default**: `"300"` | Seconds Logstash waits before validating a previously idle connection to Elasticsearch. |
 | `logstash_sniffing`<br>**Type**: `bool`<br>**Default**: `false` | Enable sniffing for additional Elasticsearch nodes. |
 | `logstash_sniffing_delay`<br>**Type**: `str` | Seconds to wait between sniffing attempts. Unset by default. |
@@ -107,14 +108,14 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |
 | `logstash_cert_expiration_buffer`<br>**Type**: `int`<br>**Default**: `30` | Renew the certificate when its remaining validity (in days) drops below this value. |
 | `logstash_cert_will_expire_soon`<br>**Type**: `bool`<br>**Default**: `false` | Set to true to force renewal of the Logstash certificate. Alternatively run the playbook with the renew_logstash_cert tag. |
-| `logstash_create_role`<br>**Type**: `bool`<br>**Default**: `true` | Create the Logstash writer role in Elasticsearch. |
+| `logstash_create_role`<br>**Type**: `bool`<br>**Default**: `true` | Create the Logstash writer role in Elasticsearch. Only with elasticstack_full_stack true. |
 | `logstash_role_name`<br>**Type**: `str`<br>**Default**: `"logstash_writer"` | Name of the Logstash writer role. |
 | `logstash_role_cluster_privileges`<br>**Type**: `list` of `str`<br>**Default**: `['manage_index_templates', 'monitor', 'manage_ilm']` | Cluster privileges granted to the Logstash writer role. |
 | `logstash_role_indicies_names`<br>**Type**: `list` of `str`<br>**Default**: `['ecs-logstash*', 'logstash*', 'logs*']` | Index patterns the Logstash writer role may access. |
 | `logstash_role_indicies_privileges`<br>**Type**: `list` of `str`<br>**Default**: `['write', 'create', 'delete', 'create_index', 'manage', 'manage_ilm']` | Index privileges the Logstash writer role holds on its index patterns. |
-| `logstash_create_user`<br>**Type**: `bool`<br>**Default**: `true` | Create the Logstash writer user in Elasticsearch. |
+| `logstash_create_user`<br>**Type**: `bool`<br>**Default**: `true` | Create the Logstash writer user in Elasticsearch. Only with elasticstack_full_stack true. |
 | `logstash_user_name`<br>**Type**: `str`<br>**Default**: `"logstash_writer"` | Name of the Logstash user connecting to Elasticsearch. |
-| `logstash_user_password`<br>**Type**: `str`<br>**Default**: `"password"` | Password of the Logstash user. Must be at least 6 characters long. |
+| `logstash_user_password`<br>**Type**: `str`<br>**Default**: `""` | Password of logstash_user_name for the default Elasticsearch output. When empty, a full stack with logstash_create_user true uses a password the role derives from the generated password of the elastic user. With elasticstack_full_stack false or logstash_create_user false the role stops when logstash_elasticsearch_output is true and logstash_user_password is empty. Must be at least 6 characters long. |
 | `logstash_user_email`<br>**Type**: `str`<br>**Default**: `""` | Email address linked to the Logstash user. |
 | `logstash_user_fullname`<br>**Type**: `str`<br>**Default**: `"Internal Logstash User"` | Full name linked to the Logstash user. |
 | `logstash_logging_console`<br>**Type**: `bool`<br>**Default**: `true` | Log to the console (syslog when run via systemd). Only effective when logstash_manage_logging is enabled. |

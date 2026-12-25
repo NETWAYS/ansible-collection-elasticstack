@@ -140,8 +140,7 @@
     - renew_ca
     - renew_kibana_cert
 
-# argv (a list) instead of a folded string avoids shlex.split(), so passphrases with
-# arbitrary special characters (spaces, quotes, $, `, ...) are passed literally.
+# The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
 - name: Create individual certificates for Kibana
   ansible.builtin.command:
     argv:
@@ -152,7 +151,6 @@
       - --ca
       - "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
       - --ca-pass
-      - "{{ elasticstack_ca_pass }}"
       - --name
       - "{{ ansible_hostname }}"
       - --ip
@@ -167,9 +165,11 @@
                | reject('match', '^[0-9.]+$') | reject('equalto', '') | list))
            | join(',') }}
       - --pass
-      - "{{ kibana_tls_key_passphrase }}"
       - --out
       - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-kibana.p12"
+    stdin: |-
+      {{ elasticstack_ca_pass }}
+      {{ kibana_tls_key_passphrase }}
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-kibana.p12"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   no_log: "{{ elasticstack_no_log }}"

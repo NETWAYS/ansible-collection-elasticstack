@@ -156,8 +156,7 @@
         state: absent
       when: logstash_move_cert_zip_ansible_controller.changed
 
-# argv (a list) instead of a folded string: avoids shlex.split() so passphrases with
-# arbitrary special characters (spaces, quotes, $, `, ...) are passed literally.
+# The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
 - name: Create the PKCS#12 certificate for the Elasticsearch output
   ansible.builtin.command:
     argv:
@@ -168,7 +167,6 @@
       - --ca
       - "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
       - --ca-pass
-      - "{{ elasticstack_ca_pass }}"
       - --name
       - "{{ ansible_hostname }}"
       - --ip
@@ -176,9 +174,11 @@
       - --dns
       - "{{ ansible_hostname }},{{ ansible_fqdn }},{{ inventory_hostname }}"
       - --pass
-      - "{{ logstash_tls_key_passphrase }}"
       - --out
       - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.p12"
+    stdin: |-
+      {{ elasticstack_ca_pass }}
+      {{ logstash_tls_key_passphrase }}
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.p12"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   no_log: "{{ elasticstack_no_log }}"
@@ -234,7 +234,6 @@
       - --ca
       - "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
       - --ca-pass
-      - "{{ elasticstack_ca_pass }}"
       - --name
       - "{{ ansible_hostname }}"
       - --ip
@@ -249,10 +248,12 @@
                | reject('match', '^[0-9.]+$') | reject('equalto', '') | list))
            | join(',') }}
       - --pass
-      - "{{ logstash_tls_key_passphrase }}"
       - --pem
       - --out
       - "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.zip"
+    stdin: |-
+      {{ elasticstack_ca_pass }}
+      {{ logstash_tls_key_passphrase }}
     creates: "{{ elasticstack_ca_dir }}/{{ ansible_hostname }}-ls.zip"
   delegate_to: "{{ elasticstack_ca_host | default(omit, true) }}"
   no_log: "{{ elasticstack_no_log }}"

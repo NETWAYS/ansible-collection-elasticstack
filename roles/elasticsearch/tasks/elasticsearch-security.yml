@@ -297,10 +297,7 @@
     - renew_ca
     - renew_es_cert
   block:
-    # Pass passphrases via argv (a list), not a folded shell string. A string command is
-    # tokenized by shlex.split() (shell-like word splitting and quote parsing), which mangles
-    # passphrases containing spaces or quotes. With argv every element is handed to the binary
-    # literally, with no shell and no shlex, so arbitrary special characters work.
+    # The passphrases go over stdin, so they are not in the process list --ca-pass and --pass
     - name: Configure ca on elasticstack_ca_host
       ansible.builtin.command:
         argv:
@@ -311,10 +308,10 @@
           - --days
           - "{{ elasticstack_ca_validity_period }}"
           - --pass
-          - "{{ elasticstack_ca_pass }}"
           - --out
           - "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
           - --silent
+        stdin: "{{ elasticstack_ca_pass }}"
         creates: "{{ elasticstack_ca_dir }}/elastic-stack-ca.p12"
       no_log: "{{ elasticstack_no_log }}"
 
@@ -328,7 +325,6 @@
           - --days
           - "{{ elasticsearch_cert_validity_period }}"
           - --ca-pass
-          - "{{ elasticstack_ca_pass }}"
           - --name
           - "{{ hostvars[item].ansible_hostname }}"
           - --ip
@@ -343,9 +339,11 @@
                    | reject('match', '^[0-9.]+$') | reject('equalto', '') | list))
                | join(',') }}
           - --pass
-          - "{{ (hostvars[item].elasticsearch_tls_key_passphrase is defined) | ternary(hostvars[item].elasticsearch_tls_key_passphrase, elasticsearch_tls_key_passphrase) }}"
           - --out
           - "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}.p12"
+        stdin: |-
+          {{ elasticstack_ca_pass }}
+          {{ (hostvars[item].elasticsearch_tls_key_passphrase is defined) | ternary(hostvars[item].elasticsearch_tls_key_passphrase, elasticsearch_tls_key_passphrase) }}
         creates: "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}.p12"
       loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
       no_log: "{{ elasticstack_no_log }}"
@@ -362,7 +360,8 @@
           - -out
           - "{{ elasticstack_ca_dir }}/ca.crt"
           - -password
-          - "pass:{{ elasticsearch_tls_key_passphrase }}"
+          - stdin
+        stdin: "{{ elasticsearch_tls_key_passphrase }}"
         creates: "{{ elasticstack_ca_dir }}/ca.crt"
       no_log: "{{ elasticstack_no_log }}"
 
@@ -376,10 +375,10 @@
           - --days
           - "{{ elasticstack_ca_validity_period }}"
           - --pass
-          - "{{ elasticstack_ca_pass }}"
           - --out
           - "{{ elasticstack_ca_dir }}/transport-ca.p12"
           - --silent
+        stdin: "{{ elasticstack_ca_pass }}"
         creates: "{{ elasticstack_ca_dir }}/transport-ca.p12"
       no_log: "{{ elasticstack_no_log }}"
 
@@ -393,7 +392,6 @@
           - --days
           - "{{ elasticsearch_cert_validity_period }}"
           - --ca-pass
-          - "{{ elasticstack_ca_pass }}"
           - --name
           - "{{ hostvars[item].ansible_hostname }}"
           - --ip
@@ -408,9 +406,11 @@
                    | reject('match', '^[0-9.]+$') | reject('equalto', '') | list))
                | join(',') }}
           - --pass
-          - "{{ (hostvars[item].elasticsearch_tls_key_passphrase is defined) | ternary(hostvars[item].elasticsearch_tls_key_passphrase, elasticsearch_tls_key_passphrase) }}"
           - --out
           - "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}-transport.p12"
+        stdin: |-
+          {{ elasticstack_ca_pass }}
+          {{ (hostvars[item].elasticsearch_tls_key_passphrase is defined) | ternary(hostvars[item].elasticsearch_tls_key_passphrase, elasticsearch_tls_key_passphrase) }}
         creates: "{{ elasticstack_ca_dir }}/{{ hostvars[item].ansible_hostname }}-transport.p12"
       loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
       no_log: "{{ elasticstack_no_log }}"
@@ -427,7 +427,8 @@
           - -out
           - "{{ elasticstack_ca_dir }}/transport-ca.crt"
           - -password
-          - "pass:{{ elasticsearch_tls_key_passphrase }}"
+          - stdin
+        stdin: "{{ elasticsearch_tls_key_passphrase }}"
         creates: "{{ elasticstack_ca_dir }}/transport-ca.crt"
       no_log: "{{ elasticstack_no_log }}"
 

@@ -1,0 +1,6 @@
+security_fixes:
+  - The beats, elasticsearch, kibana and logstash roles pass the passphrases of the CA and the
+    certificates to ``elasticsearch-certutil`` and ``openssl`` over stdin
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/610). Before, the
+    passphrases were on the command line, so every local user and service on the CA host could
+    read them in the process list while the roles created or renewed certificates.

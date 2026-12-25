@@ -31,14 +31,19 @@ output {
 {% endif %}
 {% endif %}
 {% endif %}
-{% if elasticstack_full_stack | bool %}
     ssl_enabled => true
+{# Without ssl_certificate_authorities Logstash trusts the CAs of the Java runtime that runs Logstash #}
+{% if logstash_elasticsearch_ca_file | length > 0 %}
+    ssl_certificate_authorities => ["{{ logstash_elasticsearch_ca_file }}"]
+{% elif elasticstack_full_stack | bool %}
     ssl_certificate_authorities => ["{{ logstash_certs_dir }}/ca.crt"]
+{% endif %}
+{% if elasticstack_full_stack | bool %}
     ssl_keystore_path => "{{ logstash_certs_dir }}/keystore.pfx"
     ssl_keystore_password => "{{ logstash_tls_key_passphrase }}"
-    user => "{{ logstash_user_name }}"
-    password => "{{ logstash_user_password }}"
 {% endif %}
+    user => "{{ logstash_user_name }}"
+    password => "{{ _logstash_user_password }}"
   }
 }
 

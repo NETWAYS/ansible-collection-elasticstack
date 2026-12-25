@@ -331,6 +331,18 @@ argument_specs:
           elasticstack_address_mode and elasticstack_node_address. Without that group it
           defaults to localhost.
 
+      logstash_elasticsearch_ca_file:
+        type: str
+        default: ""
+        description: >-
+          File with the CA certificates Logstash checks the certificate of Elasticsearch against,
+          as a path on the Logstash hosts. The Elasticsearch output takes only one file, so
+          several CAs go into the same file. When empty, the role uses the CA the collection
+          created with elasticstack_full_stack true. With elasticstack_full_stack false the role
+          sets no CA, and Logstash trusts the CAs of the Java runtime that runs Logstash. The CAs
+          of the Java runtime are enough when Elasticsearch has a certificate from a public CA,
+          for example on Elastic Cloud.
+
       logstash_validate_after_inactivity:
         type: str
         default: "300"
@@ -390,7 +402,9 @@ argument_specs:
       logstash_create_role:
         type: bool
         default: true
-        description: Create the Logstash writer role in Elasticsearch.
+        description: >-
+          Create the Logstash writer role in Elasticsearch. Only with elasticstack_full_stack
+          true.
 
       logstash_role_name:
         type: str
@@ -430,7 +444,9 @@ argument_specs:
       logstash_create_user:
         type: bool
         default: true
-        description: Create the Logstash writer user in Elasticsearch.
+        description: >-
+          Create the Logstash writer user in Elasticsearch. Only with elasticstack_full_stack
+          true.
 
       logstash_user_name:
         type: str
@@ -439,8 +455,13 @@ argument_specs:
 
       logstash_user_password:
         type: str
-        default: password
-        description: Password of the Logstash user. Must be at least 6 characters long.
+        default: ""
+        description: >-
+          Password of logstash_user_name for the default Elasticsearch output. When empty, a full
+          stack with logstash_create_user true uses a password the role derives from the
+          generated password of the elastic user. With elasticstack_full_stack false or
+          logstash_create_user false the role stops when logstash_elasticsearch_output is true and
+          logstash_user_password is empty. Must be at least 6 characters long.
 
       logstash_user_email:
         type: str

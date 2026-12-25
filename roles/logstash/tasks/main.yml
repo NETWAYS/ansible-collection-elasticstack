@@ -62,6 +62,24 @@
     - ansible_os_family == "Debian"
   tags: always
 
+- name: Check that the default Elasticsearch output has a password
+  ansible.builtin.assert:
+    that: >-
+      logstash_user_password | length > 0
+      or (elasticstack_full_stack | bool and logstash_create_user | bool)
+    fail_msg: >-
+      logstash_elasticsearch_output is true, but logstash_user_password is empty.
+      {{ 'logstash_create_user' if elasticstack_full_stack | bool else 'elasticstack_full_stack' }}
+      is false, so the role does not create {{ logstash_user_name }} in Elasticsearch. Set
+      logstash_user_password to the password of {{ logstash_user_name }}.
+    quiet: true
+  when:
+    - logstash_elasticsearch_output | bool
+    - not logstash_no_pipelines | bool
+  tags:
+    - configuration
+    - logstash_configuration
+
 - name: Check the files for TLS from the Beats
   ansible.builtin.stat:
     path: "{{ logstash_certs_dir }}/{{ item }}"

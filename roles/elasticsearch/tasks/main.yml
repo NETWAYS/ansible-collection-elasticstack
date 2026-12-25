@@ -14,6 +14,16 @@
   when: elasticsearch_manage_yaml is defined
   tags: always
 
+- name: Stop when elasticsearch_heap is true or false
+  ansible.builtin.fail:
+    msg: >-
+      elasticsearch_heap takes the heap size in GB, not true or false. To let Elasticsearch set the
+      heap size, remove elasticsearch_heap.
+  when:
+    - elasticsearch_heap is defined
+    - elasticsearch_heap is boolean
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack
@@ -237,7 +247,14 @@
     mode: "660"
     force: yes
   notify: Restart Elasticsearch
-  when: elasticsearch_heap | bool
+  when: elasticsearch_heap is defined
+
+- name: Leave the jvm heap size to Elasticsearch
+  ansible.builtin.file:
+    path: "{{ elasticsearch_conf_dir }}/jvm.options.d/10-heap.options"
+    state: absent
+  notify: Restart Elasticsearch
+  when: elasticsearch_heap is undefined
 
 - name: Set jvm paths
   ansible.builtin.template:
@@ -258,7 +275,14 @@
     mode: "660"
     force: yes
   notify: Restart Elasticsearch
-  when: elasticsearch_jvm_custom_parameters | bool
+  when: elasticsearch_jvm_custom_parameters is defined
+
+- name: Remove jvm custom options
+  ansible.builtin.file:
+    path: "{{ elasticsearch_conf_dir }}/jvm.options.d/90-custom.options"
+    state: absent
+  notify: Restart Elasticsearch
+  when: elasticsearch_jvm_custom_parameters is undefined
 
 # On containerized Debian 10 systemd will not recognize elasticsearch service
 - name: Force systemd to reread configs on container
@@ -302,7 +326,7 @@
 - name: Show Info about heap
   ansible.builtin.debug:
     msg: "Using {{ elasticsearch_heap | int * 1024 }} of {{ ansible_memtotal_mb }} MB as heap for Elasticsearch"
-  when: elasticsearch_heap | bool
+  when: elasticsearch_heap is defined
 
 - name: Show hint about passwords
   ansible.builtin.debug:

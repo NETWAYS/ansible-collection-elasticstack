@@ -1,0 +1,13 @@
+breaking_changes:
+  - The variable ``elasticsearch_heap`` of the ``elasticsearch`` role has no default anymore.
+    Without ``elasticsearch_heap`` the role removes ``jvm.options.d/10-heap.options`` and
+    Elasticsearch sets the heap size from the roles and the memory of the node, as Elastic
+    recommends for most production environments
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/492). Before, the role set a
+    heap of 1 GB on nodes with less than 4 GB memory.
+  - The variable ``elasticsearch_heap`` takes only a number of GB. The role stops at the start when
+    ``elasticsearch_heap`` has a unit like ``4g`` or is ``true`` or ``false``. Remove
+    ``elasticsearch_heap`` to let Elasticsearch set the heap size.
+bugfixes:
+  - The ``elasticsearch`` role skipped every ``elasticsearch_heap`` except ``1``. The role now
+    writes every heap size into ``jvm.options.d/10-heap.options``.

@@ -55,6 +55,22 @@
         success_msg: "{{ item }} found in cluster nodes"
       loop: "{{ groups['elasticsearch'] }}"
 
+    - name: Read the JVM settings of the node
+      ansible.builtin.uri:
+        url: "https://localhost:{{ elasticstack_elasticsearch_http_port }}/_nodes/_local/jvm"
+        user: elastic
+        password: "{{ elastic_pass }}"
+        validate_certs: false
+      register: node_jvm
+
+    - name: Assert that the node runs with the heap size and the JVM option from converge.yml
+      ansible.builtin.assert:
+        that:
+          - jvm.mem.heap_max_in_bytes == 2 * 1024 * 1024 * 1024
+          - "'-Des.networkaddress.cache.ttl=30' in jvm.input_arguments"
+      vars:
+        jvm: "{{ (node_jvm.json.nodes.values() | first).jvm }}"
+
     - name: Read the certificate on the transport port
       community.crypto.get_certificate:
         host: localhost

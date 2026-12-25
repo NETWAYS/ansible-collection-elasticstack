@@ -94,12 +94,15 @@ argument_specs:
 
       # ----- JVM / heap -----
       elasticsearch_heap:
-        type: str
-        default: "{{ [[(ansible_memtotal_mb // 1024) // 2, 30] | min, 1] | max }}"
+        type: int
         description: >-
-          JVM heap size in GB. Sets both -Xms and -Xmx via a jvm.options.d
-          drop-in. The default is half of the host memory, capped between 1 and
-          30 GB. Set to false to leave heap sizing to Elasticsearch/the JVM.
+          JVM heap size of Elasticsearch in GB. The role writes the size as -Xms and -Xmx into
+          jvm.options.d/10-heap.options. Without elasticsearch_heap the role removes
+          10-heap.options, and Elasticsearch sets the heap size from the roles and the memory of
+          the node. Elastic recommends letting Elasticsearch set the heap size in most production
+          environments. A heap size in elasticsearch_heap should be no more than half of the
+          memory of the node, and no more than 26 GB so that the JVM keeps compressed object
+          pointers on most systems.
 
       elasticsearch_heap_dump_path:
         type: str
@@ -107,11 +110,12 @@ argument_specs:
         description: Directory for JVM heap dumps (-XX:HeapDumpPath).
 
       elasticsearch_jvm_custom_parameters:
-        type: raw
-        default: ''
+        type: list
+        elements: str
         description: >-
-          Extra JVM options written to a jvm.options.d drop-in, provided as a list
-          of option lines (e.g. ["-XX:+UseG1GC"]). Empty by default.
+          JVM options the role writes into jvm.options.d/90-custom.options, one option per list
+          item, for example ["-Des.networkaddress.cache.ttl=30"]. Without
+          elasticsearch_jvm_custom_parameters the role removes 90-custom.options.
 
       # ----- Networking -----
       elasticsearch_api_host:

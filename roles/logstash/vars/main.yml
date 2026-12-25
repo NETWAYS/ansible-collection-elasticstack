@@ -2,12 +2,6 @@
 # Virtual environment with the elasticsearch Python library for elasticsearch_role and elasticsearch_user
 _logstash_python_venv_dir: /opt/netways-elasticstack/venv
 
-# CA file of the Elasticsearch output. The configured file, otherwise the stack CA in a full stack,
-# otherwise none, so that Logstash trusts the CAs of the Java runtime that runs Logstash
-_logstash_elasticsearch_ca_file: >-
-  {{ logstash_elasticsearch_ca_file
-     | default(logstash_certs_dir ~ '/ca.crt' if elasticstack_full_stack | bool else '', true) }}
-
 # Password of logstash_user_name. When the role creates the user and no password is set, the role
 # derives the password from the elastic password, because elasticsearch_user sets the password on
 # every run and a random password would change every time. SHA-256 does not reveal the elastic

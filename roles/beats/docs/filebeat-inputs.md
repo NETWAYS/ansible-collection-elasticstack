@@ -1,6 +1,6 @@
 # Filebeat inputs
 
-The role writes each entry of `beats_filebeat_inputs` unchanged under `filebeat.inputs` in `/etc/filebeat/filebeat.yml`. Each entry takes the options of the input type named in `type`, see [Configure inputs](https://www.elastic.co/docs/reference/beats/filebeat/configuration-filebeat-options) for the input types and their options. Values encrypted with Ansible Vault end up as plain text in the file, which only root can read.
+The role writes each entry of `beats_filebeat_inputs` unchanged under `filebeat.inputs` in `/etc/filebeat/filebeat.yml`. Each entry takes the options of the input type named in `type`, see [Configure inputs](https://www.elastic.co/docs/reference/beats/filebeat/configuration-filebeat-options) for the input types and the options of each type. Values encrypted with Ansible Vault end up as plain text in the file, which only root can read.
 
 The default reads the system log files.
 
@@ -13,11 +13,11 @@ beats_filebeat_inputs:
       - /var/log/syslog
 ```
 
-A list of your own replaces the default. Add the `messages-filestream` entry of the default to your list to read the system log files as well. Modules have a variable of their own, see [Beats modules](beats-modules.md).
+A list of your own replaces the default. Add the `messages-filestream` entry of the default to your list to read the system log files as well. Modules go into `beats_filebeat_modules`, see [Beats modules](beats-modules.md).
 
 ## Input ids
 
-Filestream and journald inputs store the read position under the input `id`. An input with a new `id` reads the files from the beginning and ships the content a second time. Every filestream input needs its own `id`.
+Filestream and journald inputs store the read position under the input `id`. An input with a new `id` reads the files or the journal from the beginning and ships the content a second time. Every filestream input needs a unique `id`.
 
 ## Examples
 
@@ -92,7 +92,7 @@ Earlier versions of the role built the inputs from separate variables. The table
 
 | Earlier variable | Entry in `beats_filebeat_inputs` |
 | --- | --- |
-| `beats_filebeat_log_inputs` | A filestream input for each key with `id: <key>-filestream`, the `paths` and `fields` of the key, and the `multiline` of the key as a parser as in [Log files with multiline messages and fields](#log-files-with-multiline-messages-and-fields) |
+| `beats_filebeat_log_input`, `beats_filebeat_log_inputs` | A filestream input for each key with `id: <key>-filestream`, the `paths` and `fields` of the key, and the `multiline` of the key as a parser as in [Log files with multiline messages and fields](#log-files-with-multiline-messages-and-fields), no entry when `beats_filebeat_log_input` was false |
 | `beats_filebeat_mysql_slowlog_input` | The entry in [MySQL and MariaDB slow log](#mysql-and-mariadb-slow-log) |
 | `beats_filebeat_syslog_tcp`, `beats_filebeat_syslog_udp` and the port variables | The entries in [Syslog over TCP and UDP](#syslog-over-tcp-and-udp) with the port in `host` |
 | `beats_filebeat_journald`, `beats_filebeat_journald_inputs` | A journald input for each key with the `id` of the key and the matches of the key under `include_matches.match` |
@@ -101,8 +101,8 @@ Earlier versions of the role built the inputs from separate variables. The table
 
 ## Upgrading from log inputs
 
-Older versions of the role generated `log` inputs. A filestream input does not use the read positions of a `log` input, so without further steps Filebeat reads every file again from the beginning and ships its content a second time.
+Older versions of the role generated `log` inputs. A filestream input does not use the read positions of a `log` input, so without further steps Filebeat reads every file again from the beginning and ships the content a second time.
 
-With `take_over: true` in a filestream input Filebeat continues each file where the old `log` input stopped. Take over needs the same `paths` as the replaced `log` input. In Filebeat 8.19 take over is beta, and Filebeat keeps a backup of the registry in `registry.path/filebeat`. Filebeat 9.1 added `take_over.enabled` as the new syntax and still accepts `take_over: true` for migrating from `log` inputs. Once all hosts are migrated, the option can go.
+With `take_over: true` in a filestream input Filebeat continues each file where the old `log` input stopped. Filebeat takes over the files that match the `paths` of the filestream input. In Filebeat 8.19 take over is beta, and Filebeat keeps a backup of the registry in `registry.path/filebeat`. Filebeat 9.1 added `take_over.enabled` as the new syntax and still accepts `take_over: true` for migrating from `log` inputs. Once all hosts are migrated, the option can go.
 
 See [Migrate `log` input configurations to `filestream`](https://www.elastic.co/docs/reference/beats/filebeat/migrate-to-filestream).

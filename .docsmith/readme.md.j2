@@ -2,8 +2,8 @@
    Renders ONE two-column table. Type, required, default and choices are stacked
    under the variable name so that only two columns compete for the page width and
    the description never needs horizontal scrolling. Nested sub-options (e.g.
-   logstash_pipelines fields) appear as indented rows. Defaults that are lists of dicts
-   link to defaults/main.yml, the values do not fit into a table cell.
+   logstash_pipelines fields) appear as indented rows. Non-empty defaults that are lists
+   of dicts link to defaults/main.yml, the values do not fit into a table cell.
    Use with: --template-readme .docsmith/readme.md.j2 #}
 {% macro row(name, spec, depth) -%}
 {% set pad = '&nbsp;&nbsp;&nbsp;&nbsp;' * depth %}

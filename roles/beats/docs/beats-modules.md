@@ -1,6 +1,6 @@
 # Beats modules
 
-The role writes each entry of `beats_filebeat_modules`, `beats_metricbeat_modules` and `beats_auditbeat_modules` unchanged under `filebeat.modules`, `metricbeat.modules` or `auditbeat.modules` in the configuration file of the Beat. An entry takes the options of its module as documented by Elastic. The Beats do not read the files under `modules.d`, so a module runs only when it is in the list. A list of your own replaces the default of the variable.
+The role writes each entry of `beats_filebeat_modules`, `beats_metricbeat_modules` and `beats_auditbeat_modules` unchanged under `filebeat.modules`, `metricbeat.modules` or `auditbeat.modules` in the configuration file of the Beat. An entry takes the options that Elastic documents for the module of the entry. The Beats do not read the files under `modules.d`, so only the modules in the list run. A list of your own replaces the default of the variable. Values encrypted with Ansible Vault end up as plain text in the configuration file of the Beat, which only root can read.
 
 ## Filebeat
 
@@ -66,7 +66,7 @@ beats_metricbeat_modules:
       - uptime
 ```
 
-An entry lists the `metricsets` of the module, the `period` between two fetches and, for a service, the `hosts` to fetch from. [Metricbeat modules](https://www.elastic.co/docs/reference/beats/metricbeat/metricbeat-modules) lists the modules and their options. To add a module and keep the system metrics, put the new entry after the system entries of the default.
+An entry lists the `metricsets` of the module, the `period` between two fetches and, for a service, the `hosts` to fetch from. [Metricbeat modules](https://www.elastic.co/docs/reference/beats/metricbeat/metricbeat-modules) lists the modules and the options of each module. To add a module and keep the system metrics, put the new entry after the system entries of the default.
 
 ```yaml
   - module: nginx
@@ -90,6 +90,8 @@ With `xpack.enabled: true` and without `metricsets`, the elasticsearch module co
     ssl.certificate_authorities:
       - /etc/metricbeat/elasticsearch-ca.crt
 ```
+
+With the default `scope: node` each Elasticsearch node needs a Metricbeat with the node in `hosts`. With `scope: cluster` a single Metricbeat reads the whole cluster through one endpoint, for example a load balancer.
 
 The elasticsearch role generates the password of `remote_monitoring_user` on the first run and stores the password on the CA host in the file that `elasticstack_initial_passwords` points to, by default `/usr/share/elasticsearch/initial_passwords`.
 
@@ -126,7 +128,7 @@ beats_auditbeat_modules:
     login.btmp_file_pattern: /var/log/btmp*
 ```
 
-The OSS build of Auditbeat has no system module and exits when the module is enabled, so the default enables the system module only with the elastic variant. The socket dataset exists only on x86_64. [Auditbeat modules](https://www.elastic.co/docs/reference/beats/auditbeat/auditbeat-modules) lists the modules and their options.
+The OSS build of Auditbeat has no system module and exits when the module is enabled, so the default enables the system module only with the elastic variant. The socket dataset exists only on x86_64. [Auditbeat modules](https://www.elastic.co/docs/reference/beats/auditbeat/auditbeat-modules) lists the modules and the options of each module.
 
 Audit rules can also go straight into the entry of the auditd module.
 

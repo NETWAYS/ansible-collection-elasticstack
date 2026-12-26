@@ -120,8 +120,8 @@ argument_specs:
           Filebeat inputs, each entry written unchanged under filebeat.inputs, so each entry takes
           the options of the input type named in type. The default reads the system log files with
           a filestream input. Filestream and journald inputs keep the read position under the input
-          id, and an input with a new id reads the files from the beginning. See the Filebeat inputs
-          documentation.
+          id, and an input with a new id reads the files or the journal from the beginning. See the
+          Filebeat inputs documentation.
 
       beats_filebeat_modules:
         type: list
@@ -359,16 +359,15 @@ argument_specs:
         type: str
         default: ""
         description: >-
-          URL of the Kibana the Beats load their dashboards into (setup.kibana.host), with http://
+          URL of the Kibana that the Beats load the dashboards into (setup.kibana.host), with http://
           or https://, for example https://kibana.example.com:5601. When empty, a full stack uses
           https with the first host of the inventory group named in elasticstack_kibana_group_name,
           picked by elasticstack_address_mode and elasticstack_node_address, and
-          elasticstack_kibana_port, as Kibana uses TLS there by default. Set it to the http URL
-          when kibana_tls is false in a full stack. Without a full stack the role then writes no
-          setup.kibana and loads no dashboards. The
-          Beats log in with the credentials they use for Elasticsearch. Over https they check the
-          certificate of Kibana with beats_ssl_verification_mode and
-          beats_kibana_ssl_certificate_authorities.
+          elasticstack_kibana_port, as Kibana uses TLS in a full stack by default. Set the http URL
+          when kibana_tls is false in a full stack. When empty and elasticstack_full_stack is false,
+          the role writes no setup.kibana and loads no dashboards. The Beats log in with the same
+          credentials as for Elasticsearch. Over https the Beats check the certificate of Kibana
+          with beats_ssl_verification_mode and beats_kibana_ssl_certificate_authorities.
 
       beats_kibana_ssl_certificate_authorities:
         type: list

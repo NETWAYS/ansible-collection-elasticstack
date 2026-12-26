@@ -19,6 +19,7 @@
     enablerepo:
       - 'elastic-{{ elasticstack_release }}.x'
   notify:
+    - Set up Metricbeat
     - Restart Metricbeat
   when:
     - ansible_os_family == "RedHat"
@@ -29,6 +30,7 @@
     name: "{{ beats_metricbeat_package }}"
     state: present
   notify:
+    - Set up Metricbeat
     - Restart Metricbeat
   when:
     - ansible_os_family == "RedHat"
@@ -39,6 +41,7 @@
     name: "{{ beats_metricbeat_package }}"
     state: present
   notify:
+    - Set up Metricbeat
     - Restart Metricbeat
   when:
     - ansible_os_family == "Debian"
@@ -52,31 +55,12 @@
     mode: "0640"
   no_log: "{{ elasticstack_no_log }}"
   notify:
+    - Set up Metricbeat
     - Restart Metricbeat
   tags:
     - configuration
     - beats_metricbeat_configuration
     - beats_configuration
-
-- name: Enable modules
-  ansible.builtin.command: "metricbeat modules enable {{ item }}"
-  args:
-    creates: "/etc/metricbeat/modules.d/{{ item }}.yml"
-  with_items: "{{ beats_metricbeat_modules }}"
-  when: beats_metricbeat_modules is defined
-
-- name: Enable Ingest Pipelines
-  ansible.builtin.shell: >
-    metricbeat setup &&
-    metricbeat version > /etc/metricbeat/pipelines_created
-  args:
-    creates: "/etc/metricbeat/pipelines_created"
-  notify:
-    - Restart Metricbeat
-  run_once: true
-  when:
-    - beats_metricbeat_modules is defined
-    - beats_metricbeat_output == "elasticsearch"
 
 - name: Start Metricbeat
   ansible.builtin.service:

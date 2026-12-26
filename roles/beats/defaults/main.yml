@@ -32,38 +32,75 @@ beats_kibana_ssl_certificate_authorities: []
 
 beats_filebeat_elastic_monitoring: false
 beats_filebeat_output: logstash
-beats_filebeat_syslog_udp: false
-beats_filebeat_syslog_udp_port: 514
-beats_filebeat_syslog_tcp: false
-beats_filebeat_syslog_tcp_port: 514
-beats_filebeat_log_input: true
-beats_filebeat_log_inputs:
-  messages:
+beats_filebeat_inputs:
+  - type: filestream
+    id: messages-filestream
     paths:
       - /var/log/messages
       - /var/log/syslog
-beats_filebeat_take_over: false
+beats_filebeat_modules: []
 beats_filebeat_enable: true
-beats_filebeat_journald: false
-beats_filebeat_journald_inputs:
-  everything:
-    id: everything
-
 beats_filebeat_loadbalance: true
-
-beats_filebeat_mysql_slowlog_input: false
-#beats_filebeat_modules:
-#  - system
 
 beats_auditbeat_setup: true
 beats_auditbeat_enable: true
 beats_auditbeat_output: elasticsearch
 beats_auditbeat_loadbalance: true
+beats_auditbeat_modules:
+  - module: auditd
+    audit_rule_files:
+      - "${path.config}/audit.rules.d/*.conf"
+  - module: file_integrity
+    paths:
+      - /bin
+      - /usr/bin
+      - /sbin
+      - /usr/sbin
+      - /etc
+    recursive: true
+  # The OSS build of Auditbeat has no system module and exits when the module is enabled
+  - module: system
+    enabled: "{{ elasticstack_variant == 'elastic' }}"
+    datasets:
+      - package
+    period: 2m
+  - module: system
+    enabled: "{{ elasticstack_variant == 'elastic' }}"
+    # Auditbeat has the socket dataset only on x86_64
+    datasets: "{{ ['host', 'login', 'process'] + (['socket'] if ansible_facts['architecture'] == 'x86_64' else []) + ['user'] }}"
+    state.period: 12h
+    user.detect_password_changes: true
+    login.wtmp_file_pattern: /var/log/wtmp*
+    login.btmp_file_pattern: /var/log/btmp*
 
 beats_metricbeat_enable: true
 beats_metricbeat_output: elasticsearch
 beats_metricbeat_modules:
-  - system
+  - module: system
+    period: 10s
+    metricsets:
+      - cpu
+      - load
+      - memory
+      - network
+      - process
+      - process_summary
+      - socket_summary
+    process.include_top_n:
+      by_cpu: 5
+      by_memory: 5
+  - module: system
+    period: 1m
+    metricsets:
+      - filesystem
+      - fsstat
+    processors:
+      - drop_event.when.regexp:
+          system.filesystem.mount_point: '^/(sys|cgroup|proc|dev|etc|host|lib|snap)($|/)'
+  - module: system
+    period: 15m
+    metricsets:
+      - uptime
 beats_metricbeat_loadbalance: true
 
 beats_cert_validity_period: 1095

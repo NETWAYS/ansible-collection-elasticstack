@@ -19,6 +19,7 @@
     enablerepo:
       - 'elastic-{{ elasticstack_release }}.x'
   notify:
+    - Set up Auditbeat
     - Restart Auditbeat
   when:
     - ansible_os_family == "RedHat"
@@ -29,6 +30,7 @@
     name: "{{ beats_auditbeat_package }}"
     state: present
   notify:
+    - Set up Auditbeat
     - Restart Auditbeat
   when:
     - ansible_os_family == "RedHat"
@@ -39,6 +41,7 @@
     name: "{{ beats_auditbeat_package }}"
     state: present
   notify:
+    - Set up Auditbeat
     - Restart Auditbeat
   when:
     - ansible_os_family == "Debian"
@@ -52,24 +55,12 @@
     mode: 0640
   no_log: "{{ elasticstack_no_log }}"
   notify:
+    - Set up Auditbeat
     - Restart Auditbeat
   tags:
     - configuration
     - beats_auditbeat_configuration
     - beats_configuration
-
-- name: Setup Auditbeat in Elasticsearch
-  ansible.builtin.shell: >
-    /usr/bin/auditbeat setup --pipelines --index-management --dashboards &&
-    /usr/bin/auditbeat version > /etc/auditbeat/pipeline_created
-  run_once: true
-  args:
-    creates: "/etc/auditbeat/pipeline_created"
-  notify:
-    - Restart Auditbeat
-  when:
-    - beats_auditbeat_setup | bool
-    - beats_auditbeat_output == "elasticsearch"
 
 - name: Start Auditbeat
   ansible.builtin.service:

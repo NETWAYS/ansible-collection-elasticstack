@@ -1,0 +1,33 @@
+breaking_changes:
+  - The beats role writes the entries of the new ``beats_filebeat_inputs`` unchanged under
+    ``filebeat.inputs`` (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/393). The
+    list replaces ``beats_filebeat_log_input``, ``beats_filebeat_log_inputs``,
+    ``beats_filebeat_syslog_tcp``, ``beats_filebeat_syslog_tcp_port``, ``beats_filebeat_syslog_udp``,
+    ``beats_filebeat_syslog_udp_port``, ``beats_filebeat_journald``,
+    ``beats_filebeat_journald_inputs``, ``beats_filebeat_mysql_slowlog_input``, ``beats_fields`` and
+    ``beats_filebeat_take_over``. The default of the list reads the system log files with the same
+    input id as before. Fields and ``take_over`` go into the inputs, and the Filebeat inputs
+    documentation of the role shows the entries that give the inputs of the removed variables.
+  - The beats role takes module configurations in ``beats_filebeat_modules`` and
+    ``beats_metricbeat_modules`` instead of module names, and writes the entries of both lists
+    unchanged under ``filebeat.modules`` and ``metricbeat.modules``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/510,
+    https://github.com/NETWAYS/ansible-collection-elasticstack/issues/505). Filebeat and Metricbeat
+    no longer read the files under ``modules.d``, and the role no longer runs
+    ``filebeat modules enable`` or ``metricbeat modules enable``. The default of
+    ``beats_metricbeat_modules`` is the system module configuration that Elastic ships with
+    Metricbeat.
+minor_changes:
+  - The beats role takes the Auditbeat modules from the new ``beats_auditbeat_modules`` and writes
+    the entries unchanged under ``auditbeat.modules``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/516). The default has the
+    modules that the role wrote before.
+bugfixes:
+  - Filebeat stopped right after the start when ``beats_filebeat_modules`` had a module other than
+    ``system``, as Elastic ships every fileset disabled and the role could not enable one. The entry
+    of a module now lists the filesets of the module.
+  - The role enabled the system module of Filebeat whenever ``beats_filebeat_modules`` was set, also
+    without ``system`` in the list
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/509).
+trivial:
+  - The ``elasticstack_default`` scenario checks that systemd did not have to restart Filebeat.

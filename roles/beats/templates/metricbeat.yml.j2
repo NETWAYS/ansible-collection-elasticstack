@@ -1,8 +1,8 @@
 ---
-metricbeat.config.modules:
-  path: ${path.config}/modules.d/*.yml
-  reload.enabled: false
-
+{# The to_json round trip writes inline vaulted values as plain text, to_nice_yaml alone writes such values as !vault ciphertext. #}
+{% if beats_metricbeat_modules | length > 0 %}
+{{ {'metricbeat.modules': beats_metricbeat_modules} | to_json | from_json | to_nice_yaml(indent=2, sort_keys=False, width=1000) }}
+{% endif %}
 setup.template.settings:
   index.number_of_shards: 1
 {% if _beats_kibana_host | length > 0 %}

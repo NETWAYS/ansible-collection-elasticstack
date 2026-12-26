@@ -2,12 +2,17 @@
    Renders ONE two-column table. Type, required, default and choices are stacked
    under the variable name so that only two columns compete for the page width and
    the description never needs horizontal scrolling. Nested sub-options (e.g.
-   logstash_pipelines fields) appear as indented rows.
+   logstash_pipelines fields) appear as indented rows. Defaults that are lists of dicts
+   link to defaults/main.yml, the values do not fit into a table cell.
    Use with: --template-readme .docsmith/readme.md.j2 #}
 {% macro row(name, spec, depth) -%}
 {% set pad = '&nbsp;&nbsp;&nbsp;&nbsp;' * depth %}
 {% set mark = '↳ ' if depth > 0 else '' %}
+{% if spec.default and spec.type == 'list' and spec.elements == 'dict' -%}
+{% set default = '[defaults/main.yml](defaults/main.yml)' -%}
+{% else -%}
 {% set default = spec.default | format_default | replace('|', '\\|') -%}
+{% endif -%}
 | {{ pad }}{{ mark }}`{{ name | ansible_escape }}`<br>**Type**: `{{ spec.type }}`{% if spec.elements %} of `{{ spec.elements }}`{% endif %}{% if spec.required %}<br>**Required**: Yes{% endif %}{% if not spec.options and default != 'N/A' %}<br>**Default**: {{ default }}{% endif %}{% if spec.choices %}<br>**Choices**: {{ spec.choices | map('string') | map('code_escape') | join(', ') }}{% endif %} | {{ spec.description | format_table_description(name, 0) }} |
 {% for sn, ss in (spec.options or {}).items() %}
 {{ row(sn, ss, depth + 1) }}

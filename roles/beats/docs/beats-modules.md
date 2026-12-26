@@ -91,6 +91,8 @@ With `xpack.enabled: true` and without `metricsets`, the elasticsearch module co
       - /etc/metricbeat/elasticsearch-ca.crt
 ```
 
+The elasticsearch role generates the password of `remote_monitoring_user` on the first run and stores the password on the CA host in the file that `elasticstack_initial_passwords` points to, by default `/usr/share/elasticsearch/initial_passwords`.
+
 Earlier versions of the role took module names and enabled the configuration that the package ships under `/etc/metricbeat/modules.d`. The files under `/etc/metricbeat/modules.d` are no longer read, and the content of the files goes into the list.
 
 ## Auditbeat

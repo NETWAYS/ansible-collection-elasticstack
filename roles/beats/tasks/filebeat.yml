@@ -18,6 +18,7 @@
     enablerepo:
       - 'elastic-{{ elasticstack_release }}.x'
   notify:
+    - Set up Filebeat
     - Restart Filebeat
   when:
     - ansible_os_family == "RedHat"
@@ -28,6 +29,7 @@
     name: "{{ beats_filebeat_package }}"
     state: present
   notify:
+    - Set up Filebeat
     - Restart Filebeat
   when:
     - ansible_os_family == "RedHat"
@@ -38,6 +40,7 @@
     name: "{{ beats_filebeat_package }}"
     state: present
   notify:
+    - Set up Filebeat
     - Restart Filebeat
   when:
     - ansible_os_family == "Debian"
@@ -51,43 +54,12 @@
     mode: 0640
   no_log: "{{ elasticstack_no_log }}"
   notify:
+    - Set up Filebeat
     - Restart Filebeat
   tags:
     - configuration
     - beats_filebeat_configuration
     - beats_configuration
-
-- name: Configure modules
-  when: beats_filebeat_modules is defined
-  tags:
-    - configuration
-    - beats_filebeat_configuration
-    - beats_configuration
-  block:
-
-    - name: Enable modules
-      ansible.builtin.command: "filebeat modules enable {{ item }}"
-      args:
-        creates: "/etc/filebeat/modules.d/{{ item }}.yml"
-      with_items: "{{ beats_filebeat_modules }}"
-
-    - name: Enable System module
-      ansible.builtin.template:
-        src: filebeat-system.yml.j2
-        dest: /etc/filebeat/modules.d/system.yml
-        owner: root
-        group: root
-        mode: 0644
-
-    - name: Enable Ingest Pipelines
-      ansible.builtin.shell: >
-        /usr/bin/filebeat setup --pipelines --dashboards &&
-        /usr/bin/filebeat version > /etc/filebeat/{{ item }}_pipeline_created
-      args:
-        creates: "/etc/filebeat/{{ item }}_pipeline_created"
-      with_items: "{{ beats_filebeat_modules }}"
-      notify:
-        - Restart Filebeat
 
 - name: Start Filebeat
   ansible.builtin.service:

@@ -1,6 +1,19 @@
 ---
 # handlers file for beats
 #
+# Without setup.kibana the Beat falls back to its own default localhost:5601, so a setup with
+# --dashboards fails on hosts without Kibana. The setup handlers pass --dashboards only when the
+# role writes setup.kibana.
+- name: Set up Filebeat
+  ansible.builtin.command: >-
+    /usr/bin/filebeat setup --index-management --pipelines
+    {{ '--dashboards' if _beats_kibana_host | length > 0 else '' }}
+  changed_when: true
+  run_once: true
+  when:
+    - beats_filebeat_output == "elasticsearch"
+    - beats_filebeat_modules | length > 0
+
 - name: Restart Filebeat
   ansible.builtin.service:
     name: filebeat
@@ -9,6 +22,16 @@
     - beats_filebeat | bool
     - beats_filebeat_enable | bool
 
+- name: Set up Auditbeat
+  ansible.builtin.command: >-
+    /usr/bin/auditbeat setup --index-management
+    {{ '--dashboards' if _beats_kibana_host | length > 0 else '' }}
+  changed_when: true
+  run_once: true
+  when:
+    - beats_auditbeat_output == "elasticsearch"
+    - beats_auditbeat_setup | bool
+
 - name: Restart Auditbeat
   ansible.builtin.service:
     name: auditbeat
@@ -16,6 +39,16 @@
   when:
     - beats_auditbeat | bool
     - beats_auditbeat_enable | bool
+
+- name: Set up Metricbeat
+  ansible.builtin.command: >-
+    /usr/bin/metricbeat setup --index-management
+    {{ '--dashboards' if _beats_kibana_host | length > 0 else '' }}
+  changed_when: true
+  run_once: true
+  when:
+    - beats_metricbeat_output == "elasticsearch"
+    - beats_metricbeat_modules | length > 0
 
 - name: Restart Metricbeat
   ansible.builtin.service:

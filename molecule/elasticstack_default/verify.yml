@@ -74,6 +74,15 @@
       delay: 5
       when: "elasticstack_elasticsearch_group_name in group_names"
 
+    # Filebeat exits on a wrong configuration, for example a module without an enabled fileset,
+    # and systemd starts Filebeat again, so the converge run itself stays green
+    - name: Check that systemd did not have to restart Filebeat
+      ansible.builtin.command: systemctl show --property NRestarts --value filebeat
+      register: filebeat_restarts
+      changed_when: false
+      failed_when: filebeat_restarts.stdout != "0"
+      when: "'beats' in group_names"
+
     - name: Run Kibana checks
       when: "'kibana' in group_names"
       block:
@@ -113,6 +122,18 @@
           #  register: kibana_status
           #  #failed_when: "'"title": "Green"' not in kibana_status.content"
           #  failed_when: "'Green' not in kibana_status.content"
+
+        # Metricbeat ships to Elasticsearch, so the role runs the Metricbeat setup, which loads the
+        # dashboards into Kibana
+        - name: Find the Metricbeat dashboards in Kibana
+          ansible.builtin.uri:
+            url: "https://{{ ansible_hostname }}:5601/api/saved_objects/_find?type=dashboard&search_fields=title&search=Metricbeat&per_page=1"
+            force_basic_auth: true
+            user: elastic
+            password: "{{ elastic_pass }}"
+            validate_certs: false
+          register: metricbeat_dashboards
+          failed_when: metricbeat_dashboards.json.total | default(0) == 0
 
     - name: Elasticsearch health check
       ansible.builtin.uri:

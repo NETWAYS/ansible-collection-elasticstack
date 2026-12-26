@@ -27,11 +27,23 @@
     logstash_pipeline_unsafe_shutdown: true
     logstash_redis_password: "{{ lookup('ansible.builtin.password', '/tmp/redispassword', chars=['ascii_letters'], length=15) }}"
     redis_requirepass: "{{ logstash_redis_password }}"
-    beats_filebeat_journald: true
+    beats_filebeat_inputs:
+      - type: filestream
+        id: messages-filestream
+        paths:
+          - /var/log/messages
+          - /var/log/syslog
+        fields:
+          testbed: molecule
+      - type: journald
+        id: everything
     beats_filebeat_modules:
-      - system
-    beats_fields:
-      - "testbed: molecule"
+      - module: system
+        syslog:
+          enabled: true
+          var.paths:
+            - /var/log/syslog
+            - /var/log/messages
     # Metricbeat ships straight to Elasticsearch, which tests the verification of the Elasticsearch
     # certificate (beats_ssl_verification_mode)
     beats_metricbeat: true

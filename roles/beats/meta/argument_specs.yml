@@ -62,15 +62,6 @@ argument_specs:
           elasticstack_full_stack is false, set it yourself as soon as a Beat uses the
           logstash output, otherwise the run stops.
 
-      beats_fields:
-        type: list
-        elements: str
-        description: >-
-          Global fields added to the log and syslog (tcp/udp) inputs (not to the
-          mysql, journald or docker inputs), given as a list of "key: value"
-          strings. This is the global counterpart to the per-input fields. Unset by
-          default. See the Filebeat inputs documentation.
-
       # ----- Logging -----
       beats_logging:
         type: str
@@ -116,76 +107,32 @@ argument_specs:
         default: true
         description: Enable load balancing for the Filebeat Logstash output.
 
-      beats_filebeat_log_input:
-        type: bool
-        default: true
-        description: Read log files with the inputs from beats_filebeat_log_inputs.
-
-      beats_filebeat_log_inputs:
-        type: dict
+      beats_filebeat_inputs:
+        type: list
+        elements: dict
         default:
-          messages:
+          - type: filestream
+            id: messages-filestream
             paths:
               - /var/log/messages
               - /var/log/syslog
         description: >-
-          Log files to read, keyed by a free name that becomes the filestream id.
-          Each entry has paths and optional fields and multiline settings. See the
+          Filebeat inputs, each entry written unchanged under filebeat.inputs, so each entry takes
+          the options of the input type named in type. The default reads the system log files with
+          a filestream input. Filestream and journald inputs keep the read position under the input
+          id, and an input with a new id reads the files or the journal from the beginning. See the
           Filebeat inputs documentation.
-
-      beats_filebeat_take_over:
-        type: bool
-        default: false
-        description: >-
-          Set take_over on the filestream inputs from beats_filebeat_log_inputs and on
-          the MySQL slow log input, so they continue at the read positions of the log
-          inputs that older versions of this role generated instead of reading the
-          files again. Only needed once when upgrading hosts that still have log inputs.
-          See the Filebeat inputs documentation.
-
-      beats_filebeat_syslog_tcp:
-        type: bool
-        default: false
-        description: Enable a TCP syslog input.
-
-      beats_filebeat_syslog_tcp_port:
-        type: int
-        default: 514
-        description: Port of the TCP syslog input.
-
-      beats_filebeat_syslog_udp:
-        type: bool
-        default: false
-        description: Enable a UDP syslog input.
-
-      beats_filebeat_syslog_udp_port:
-        type: int
-        default: 514
-        description: Port of the UDP syslog input.
-
-      beats_filebeat_journald:
-        type: bool
-        default: false
-        description: Collect logs from journald.
-
-      beats_filebeat_journald_inputs:
-        type: dict
-        default:
-          everything:
-            id: everything
-        description: >-
-          Journald inputs, keyed by a free name. Each entry has an id and optional
-          include_matches filters. See the Filebeat inputs documentation.
-
-      beats_filebeat_mysql_slowlog_input:
-        type: bool
-        default: false
-        description: Collect the MySQL/MariaDB slow query log, including multiline handling.
 
       beats_filebeat_modules:
         type: list
-        elements: str
-        description: List of Filebeat modules to enable (experimental). Unset by default.
+        elements: dict
+        default: []
+        description: >-
+          Filebeat modules, each entry written unchanged under filebeat.modules. A module reads only
+          the filesets listed in the entry of the module, and Filebeat does not start while a module has no
+          fileset enabled. The files under /etc/filebeat/modules.d are not read. With the
+          elasticsearch output the role runs the Filebeat setup when the list is not empty, and the
+          setup also loads the ingest pipelines of the modules. See the Beats modules documentation.
 
       # ----- Auditbeat -----
       beats_auditbeat_enable:
@@ -208,14 +155,48 @@ argument_specs:
         type: bool
         default: true
         description: >-
-          Run the Auditbeat setup (index management, ingest pipelines and Kibana
-          dashboards). Only effective with the elasticsearch output; loading the
-          dashboards additionally requires Kibana to be reachable.
+          Run the Auditbeat setup when Auditbeat ships to Elasticsearch. With the logstash output
+          the role runs no setup.
 
       beats_auditbeat_loadbalance:
         type: bool
         default: true
         description: Enable load balancing for the Auditbeat Logstash output.
+
+      beats_auditbeat_modules:
+        type: list
+        elements: dict
+        default:
+          - module: auditd
+            audit_rule_files:
+              - "${path.config}/audit.rules.d/*.conf"
+          - module: file_integrity
+            paths:
+              - /bin
+              - /usr/bin
+              - /sbin
+              - /usr/sbin
+              - /etc
+            recursive: true
+          - module: system
+            enabled: "{{ elasticstack_variant == 'elastic' }}"
+            datasets:
+              - package
+            period: 2m
+          - module: system
+            enabled: "{{ elasticstack_variant == 'elastic' }}"
+            datasets: "{{ ['host', 'login', 'process'] + (['socket'] if ansible_facts['architecture'] == 'x86_64' else []) + ['user'] }}"
+            state.period: 12h
+            user.detect_password_changes: true
+            login.wtmp_file_pattern: /var/log/wtmp*
+            login.btmp_file_pattern: /var/log/btmp*
+        description: >-
+          Auditbeat modules, each entry written unchanged under auditbeat.modules. The default loads
+          the audit rules from /etc/auditbeat/audit.rules.d and watches the files under /bin,
+          /usr/bin, /sbin, /usr/sbin and /etc. The default enables the system module only with the
+          elastic variant, as the OSS build of Auditbeat has no system module and exits when the
+          module is enabled, and lists the socket dataset only on x86_64, as Auditbeat has the
+          socket dataset for no other architecture. See the Beats modules documentation.
 
       # ----- Metricbeat -----
       beats_metricbeat_enable:
@@ -236,10 +217,38 @@ argument_specs:
 
       beats_metricbeat_modules:
         type: list
-        elements: str
+        elements: dict
         default:
-          - system
-        description: Metricbeat modules to enable.
+          - module: system
+            period: 10s
+            metricsets:
+              - cpu
+              - load
+              - memory
+              - network
+              - process
+              - process_summary
+              - socket_summary
+            process.include_top_n:
+              by_cpu: 5
+              by_memory: 5
+          - module: system
+            period: 1m
+            metricsets:
+              - filesystem
+              - fsstat
+            processors:
+              - drop_event.when.regexp:
+                  system.filesystem.mount_point: '^/(sys|cgroup|proc|dev|etc|host|lib|snap)($|/)'
+          - module: system
+            period: 15m
+            metricsets:
+              - uptime
+        description: >-
+          Metricbeat modules, each entry written unchanged under metricbeat.modules. The default is
+          the system module configuration that Elastic ships with Metricbeat. The files under
+          /etc/metricbeat/modules.d are not read. With the elasticsearch output the role runs the
+          Metricbeat setup when the list is not empty. See the Beats modules documentation.
 
       beats_metricbeat_loadbalance:
         type: bool
@@ -350,16 +359,15 @@ argument_specs:
         type: str
         default: ""
         description: >-
-          URL of the Kibana the Beats load their dashboards into (setup.kibana.host), with http://
+          URL of the Kibana that the Beats load the dashboards into (setup.kibana.host), with http://
           or https://, for example https://kibana.example.com:5601. When empty, a full stack uses
           https with the first host of the inventory group named in elasticstack_kibana_group_name,
           picked by elasticstack_address_mode and elasticstack_node_address, and
-          elasticstack_kibana_port, as Kibana uses TLS there by default. Set it to the http URL
-          when kibana_tls is false in a full stack. Without a full stack the role writes no
-          setup.kibana then, and a Beat that loads dashboards uses its default 127.0.0.1:5601. The
-          Beats log in with the credentials they use for Elasticsearch. Over https they check the
-          certificate of Kibana with beats_ssl_verification_mode and
-          beats_kibana_ssl_certificate_authorities.
+          elasticstack_kibana_port, as Kibana uses TLS in a full stack by default. Set the http URL
+          when kibana_tls is false in a full stack. When empty and elasticstack_full_stack is false,
+          the role writes no setup.kibana and loads no dashboards. The Beats log in with the same
+          credentials as for Elasticsearch. Over https the Beats check the certificate of Kibana
+          with beats_ssl_verification_mode and beats_kibana_ssl_certificate_authorities.
 
       beats_kibana_ssl_certificate_authorities:
         type: list

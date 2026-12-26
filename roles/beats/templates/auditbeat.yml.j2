@@ -1,36 +1,7 @@
-auditbeat.modules:
-- module: auditd
-  audit_rule_files: [ '${path.config}/audit.rules.d/*.conf' ]
-  audit_rules: |
-- module: file_integrity
-  paths:
-  - /bin
-  - /usr/bin
-  - /sbin
-  - /usr/sbin
-  - /etc
-  recursive: true
-{# The system module is x-pack code. The OSS build of Auditbeat does not have it and exits at start. #}
-{% if elasticstack_variant == "elastic" %}
-- module: system
-  datasets:
-    - package # Installed, updated, and removed packages
-  period: 2m # The frequency at which the datasets check for changes
-- module: system
-  datasets:
-    - host    # General host information, e.g. uptime, IPs
-    - login   # User logins, logouts, and system boots.
-    - process # Started and stopped processes
-{% if ansible_architecture == 'x86_64' %}
-    - socket  # Opened and closed sockets (metricset not available in the arm64/aarch64 auditbeat build)
+{# The to_json round trip writes inline vaulted values as plain text, to_nice_yaml alone writes such values as !vault ciphertext. #}
+{% if beats_auditbeat_modules | length > 0 %}
+{{ {'auditbeat.modules': beats_auditbeat_modules} | to_json | from_json | to_nice_yaml(indent=2, sort_keys=False, width=1000) }}
 {% endif %}
-    - user    # User information
-  state.period: 12h
-  user.detect_password_changes: true
-  login.wtmp_file_pattern: /var/log/wtmp*
-  login.btmp_file_pattern: /var/log/btmp*
-{% endif %}
-
 setup.template.settings:
   index.number_of_shards: 1
 {% if _beats_kibana_host | length > 0 %}

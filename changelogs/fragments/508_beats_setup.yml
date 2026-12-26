@@ -1,0 +1,19 @@
+breaking_changes:
+  - The beats role runs the setup of a Beat only when the Beat ships to Elasticsearch
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/508). Filebeat with the
+    logstash output, the default, no longer loads the Filebeat dashboards into Kibana.
+bugfixes:
+  - The setup of a Beat ran only the first time, guarded by a marker file under ``/etc/<beat>``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/508). The setup now runs on
+    one host whenever the package or the configuration of the Beat changes, and overwrites the
+    index template of the Beat each time. The role no longer reads the old marker files and leaves
+    the files in place.
+  - The setup of a Beat failed without ``beats_kibana_host`` and without a Kibana host in a full
+    stack, as the setup then loaded the dashboards into a Kibana on localhost:5601. The setup now
+    loads the dashboards only when ``beats_kibana_host`` is set or a full stack has a Kibana host.
+  - The Filebeat setup now also loads the index template and the ILM policy, as the setups of
+    Metricbeat and Auditbeat do.
+  - Metricbeat did not restart after a module was added to ``beats_metricbeat_modules``, so the
+    module collected nothing until the next restart.
+trivial:
+  - The ``elasticstack_default`` scenario checks that Kibana has the Metricbeat dashboards.

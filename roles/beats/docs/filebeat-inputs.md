@@ -1,115 +1,108 @@
 # Filebeat inputs
 
-Filebeat can read from several sources. Each source is turned into a Filebeat input by the role. This document describes the variables that configure them. For the meaning of the individual Filebeat options, follow the links to the official Filebeat documentation.
+The role writes each entry of `beats_filebeat_inputs` unchanged under `filebeat.inputs` in `/etc/filebeat/filebeat.yml`. Each entry takes the options of the input type named in `type`, see [Configure inputs](https://www.elastic.co/docs/reference/beats/filebeat/configuration-filebeat-options) for the input types and the options of each type. Values encrypted with Ansible Vault end up as plain text in the file, which only root can read.
 
-## Log files
-
-Set with `beats_filebeat_log_input` (default `true`) and `beats_filebeat_log_inputs`.
-
-`beats_filebeat_log_inputs` is a **dictionary keyed by a free name**. That key becomes the id of the generated [`filestream`](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream) input (`<key>-filestream`). There is no separate `name` field. Each entry needs `paths`; `fields` and `multiline` are optional.
-
-The default reads the system log:
+The default reads the system log files.
 
 ```yaml
-beats_filebeat_log_inputs:
-  messages:
+beats_filebeat_inputs:
+  - type: filestream
+    id: messages-filestream
     paths:
       - /var/log/messages
       - /var/log/syslog
 ```
 
-A longer example with several paths and multiline handling:
+A list of your own replaces the default. Add the `messages-filestream` entry of the default to your list to read the system log files as well. Modules go into `beats_filebeat_modules`, see [Beats modules](beats-modules.md).
+
+## Input ids
+
+Filestream and journald inputs store the read position under the input `id`. An input with a new `id` reads the files or the journal from the beginning and ships the content a second time. Every filestream input needs a unique `id`.
+
+## Examples
+
+### Log files with multiline messages and fields
 
 ```yaml
-beats_filebeat_log_inputs:
-  messages:
+beats_filebeat_inputs:
+  - type: filestream
+    id: app-filestream
     paths:
-      - /var/log/messages
-      - /var/log/secure
-      - /var/log/httpd/*access_log*
-    multiline:
-      type: pattern
-      pattern: '^[[:space:]]+(at|\.{3})[[:space:]]+\b|^Caused by:'
-      negate: false
-      match: after
+      - /var/log/app/*.log
+    parsers:
+      - multiline:
+          type: pattern
+          pattern: '^[[:space:]]+(at|\.{3})[[:space:]]+\b|^Caused by:'
+          negate: false
+          match: after
+    fields:
+      environment: production
 ```
 
-`multiline` maps directly to the Filebeat multiline parser (`type`, `pattern`, `negate`, `match`). See [Manage multiline messages](https://www.elastic.co/docs/reference/beats/filebeat/multiline-examples).
+See the [filestream input](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream) and [Manage multiline messages](https://www.elastic.co/docs/reference/beats/filebeat/multiline-examples).
 
-### Upgrading from `log` inputs
-
-Older versions of this role generated `log` inputs for `beats_filebeat_log_inputs` and for the MySQL slow log. The `filestream` inputs that replace them do not use the read positions of the `log` inputs, so without further steps Filebeat reads every configured file again from the beginning and ships its content a second time.
-
-Set `beats_filebeat_take_over: true` for the run that upgrades such hosts. The role then adds `take_over: true` to these inputs, and Filebeat continues each file where the old `log` input stopped. Take over mode requires that the new inputs have the same `paths` as the old ones and that the `log` inputs are gone. The role generates both kinds of input from the same variables and no longer generates `log` inputs, so this holds as long as `paths` is not changed in the same run.
-
-In Filebeat 8.19 take over mode is beta, and Filebeat keeps a backup of the registry in `registry.path/filebeat`, which makes it reversible. Filebeat 9.1 added `take_over.enabled` as the new syntax and still accepts `take_over: true` for migrating from `log` inputs. The migration guide describes a `take_over` tag on the events read this way, which can be used to check the result. Once all hosts are migrated, `beats_filebeat_take_over` can be set back to `false`.
-
-See [Migrate `log` input configurations to `filestream`](https://www.elastic.co/docs/reference/beats/filebeat/migrate-to-filestream) and the `take_over` option in the [filestream input reference](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream).
-
-## Fields
-
-There are two ways to add fields, and they use **different shapes**:
-
-* **Per input**: the optional `fields` inside a log input is a **dictionary** (`key: value`), added only to that input:
-
-  ```yaml
-  beats_filebeat_log_inputs:
-    messages:
-      paths:
-        - /var/log/messages
-      fields:
-        environment: production
-  ```
-
-* **Globally**: `beats_fields` is a **list of `"key: value"` strings**. In the current templates it is added to the log, TCP and UDP inputs; the journald, Docker and MySQL slow-log inputs do not receive it:
-
-  ```yaml
-  beats_fields:
-    - "environment: production"
-    - "team: platform"
-  ```
-
-## Syslog over TCP/UDP
-
-Enable a listening syslog input with `beats_filebeat_syslog_tcp` / `beats_filebeat_syslog_udp` and set the port with `beats_filebeat_syslog_tcp_port` / `beats_filebeat_syslog_udp_port` (both default `514`). They become a [`tcp`](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-tcp) or [`udp`](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-udp) input listening on `0.0.0.0:<port>`. The global `beats_fields` are applied here too.
+### Journald
 
 ```yaml
-beats_filebeat_syslog_tcp: true
-beats_filebeat_syslog_tcp_port: 514
+beats_filebeat_inputs:
+  - type: journald
+    id: sshd
+    include_matches.match:
+      - _SYSTEMD_UNIT=sshd.service
 ```
 
-## Journald
+See the [journald input](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-journald).
 
-Enable with `beats_filebeat_journald` (default `false`) and configure inputs with `beats_filebeat_journald_inputs`.
-
-This is a **dictionary keyed by a free name**. Unlike the log inputs, here the key is only a label. The input's id comes from the `id` field, which each entry needs. `include_matches` is optional and is itself a dictionary whose values are the match expressions.
+### Syslog over TCP and UDP
 
 ```yaml
-beats_filebeat_journald_inputs:
-  everything:
-    id: everything
-  ssh-only:
-    id: ssh-only
-    include_matches:
-      unit: '_SYSTEMD_UNIT=sshd.service'
+beats_filebeat_inputs:
+  - type: tcp
+    host: "0.0.0.0:514"
+    max_message_size: 10MiB
+  - type: udp
+    host: "0.0.0.0:514"
+    max_message_size: 10MiB
 ```
 
-See the [`journald`](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-journald) input.
+See the [TCP input](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-tcp) and the [UDP input](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-udp).
 
-## MySQL/MariaDB slow log
-
-Set `beats_filebeat_mysql_slowlog_input` to `true` to collect `/var/log/mysql/*-slow.log` with the matching multiline pattern already configured. The events are tagged with `mysql.logtype: slowquery`.
-
-## Modules
-
-`beats_filebeat_modules` is a list of Filebeat module names to enable (**experimental**, unset by default). The role runs `filebeat modules enable` and sets up their ingest pipelines.
-
-Enabling any modules also deploys a predefined **System module** configuration to `modules.d/system.yml`, which collects the syslog files (`/var/log/syslog`, `/var/log/messages`) through the system module's `syslog` fileset.
+### MySQL and MariaDB slow log
 
 ```yaml
-beats_filebeat_modules:
-  - system
-  - nginx
+beats_filebeat_inputs:
+  - type: filestream
+    id: mysql-slowlog-filestream
+    paths:
+      - /var/log/mysql/*-slow.log
+    parsers:
+      - multiline:
+          pattern: '^\#[[:space:]]Time'
+          negate: true
+          match: after
+    fields:
+      mysql:
+        logtype: slowquery
+    fields_under_root: true
 ```
 
-See the [Filebeat modules](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-modules) reference for the available modules.
+## Earlier input variables
+
+Earlier versions of the role built the inputs from separate variables. The table lists the entry that gives the same input for each earlier variable, and the ids in the entries keep the read positions.
+
+| Earlier variable | Entry in `beats_filebeat_inputs` |
+| --- | --- |
+| `beats_filebeat_log_input`, `beats_filebeat_log_inputs` | A filestream input for each key with `id: <key>-filestream`, the `paths` and `fields` of the key, and the `multiline` of the key as a parser as in [Log files with multiline messages and fields](#log-files-with-multiline-messages-and-fields), no entry when `beats_filebeat_log_input` was false |
+| `beats_filebeat_mysql_slowlog_input` | The entry in [MySQL and MariaDB slow log](#mysql-and-mariadb-slow-log) |
+| `beats_filebeat_syslog_tcp`, `beats_filebeat_syslog_udp` and the port variables | The entries in [Syslog over TCP and UDP](#syslog-over-tcp-and-udp) with the port in `host` |
+| `beats_filebeat_journald`, `beats_filebeat_journald_inputs` | A journald input for each key with the `id` of the key and the matches of the key under `include_matches.match` |
+| `beats_fields` | `fields` in each input that should carry the fields |
+| `beats_filebeat_take_over` | `take_over: true` in the filestream input, see [Upgrading from log inputs](#upgrading-from-log-inputs) |
+
+## Upgrading from log inputs
+
+Older versions of the role generated `log` inputs. A filestream input does not use the read positions of a `log` input, so without further steps Filebeat reads every file again from the beginning and ships the content a second time.
+
+With `take_over: true` in a filestream input Filebeat continues each file where the old `log` input stopped. Filebeat takes over the files that match the `paths` of the filestream input. In Filebeat 8.19 take over is beta, and Filebeat keeps a backup of the registry in `registry.path/filebeat`. Filebeat 9.1 added `take_over.enabled` as the new syntax and still accepts `take_over: true` for migrating from `log` inputs. Once all hosts are migrated, the option can go.
+
+See [Migrate `log` input configurations to `filestream`](https://www.elastic.co/docs/reference/beats/filebeat/migrate-to-filestream).

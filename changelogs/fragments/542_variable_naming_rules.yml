@@ -1,0 +1,3 @@
+trivial:
+  - CONTRIBUTING.md describes the rules for variable names
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/542).

@@ -1,0 +1,17 @@
+breaking_changes:
+  - The variables ``logstash_http_host`` and ``logstash_http_port`` are renamed to
+    ``logstash_api_host`` and ``logstash_api_port``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/618). The logstash role
+    writes ``logstash_api_host`` as ``api.http.host`` and ``logstash_api_port`` as
+    ``api.http.port`` and stops while an old name is still set.
+
+bugfixes:
+  - Logstash 9 did not start when ``logstash_http_host`` was set, because the logstash role wrote
+    ``http.host`` and ``http.port``, which Logstash 9 removed.
+  - The port in ``logstash_http_port`` reached ``logstash.yml`` only together with
+    ``logstash_http_host``. The logstash role now writes ``api.http.port`` also without
+    ``logstash_api_host``.
+
+trivial:
+  - The ``logstash_pipelines`` scenario sets ``logstash_api_host``, ``logstash_api_port`` and
+    ``logstash_extra_config`` and reads the batch delay back from the Logstash API.

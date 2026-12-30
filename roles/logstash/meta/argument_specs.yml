@@ -13,8 +13,8 @@ argument_specs:
     description:
       - Installs and configures Logstash on Linux systems.
       - >-
-        Can manage logstash.yml, log4j2 logging, the JVM heap, TLS and the
-        Elasticsearch writer role/user.
+        Writes logstash.yml and can manage log4j2 logging, the JVM heap, TLS
+        and the Elasticsearch writer role/user.
       - >-
         Creates two default pipelines, a Beats input and an Elasticsearch
         forwarder (both using Redis), and manages user-defined pipelines whose
@@ -34,11 +34,6 @@ argument_specs:
         type: bool
         default: false
         description: Keep backups of every configuration file the role changes.
-
-      logstash_manage_yaml:
-        type: bool
-        default: true
-        description: Manage and overwrite logstash.yml.
 
       logstash_manage_logging:
         type: bool
@@ -82,13 +77,18 @@ argument_specs:
         default: /var/log/logstash
         description: Logstash log directory (path.logs).
 
-      logstash_http_host:
+      logstash_api_host:
         type: str
-        description: Bind address of the Logstash monitoring API (http.host). Unset by default.
+        description: >-
+          Address the Logstash monitoring API listens on (api.http.host). Unset by default.
+          Logstash then listens on 127.0.0.1, or on all addresses when the API uses TLS and basic
+          authentication.
 
-      logstash_http_port:
+      logstash_api_port:
         type: str
-        description: Port (or port range, e.g. "9600-9700") of the monitoring API (http.port). Unset by default.
+        description: >-
+          Port or port range of the Logstash monitoring API, for example "9600-9700"
+          (api.http.port). Unset by default, then Logstash uses 9600-9700.
 
       logstash_global_ecs:
         type: str
@@ -550,6 +550,19 @@ argument_specs:
       logstash_mermaid_extra:
         type: str
         description: Extra Mermaid syntax to append to the output (YAML multiline supported). Unset by default.
+
+      # ----- Extra configuration -----
+      logstash_extra_config:
+        type: dict
+        description: >-
+          Other logstash.yml settings as a mapping, for example pipeline.workers or
+          pipeline.batch.size. The role writes the mapping at the end of logstash.yml. Settings the
+          role writes itself, such as path.data, do not belong in logstash_extra_config. Logstash
+          uses the last value when logstash.yml holds a key twice, so path.data from
+          logstash_extra_config replaces the value of logstash_config_path_data. Queue settings have
+          no effect, because the role sets queue.type and queue.max_bytes for every pipeline in
+          pipelines.yml. The Example section of the role README shows how to write the mapping.
+          Unset by default.
 
       # ----- Internal -----
       logstash_freshstart:

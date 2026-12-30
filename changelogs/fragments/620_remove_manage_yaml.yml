@@ -1,0 +1,17 @@
+breaking_changes:
+  - The variables ``kibana_manage_yaml`` and ``logstash_manage_yaml`` are removed
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/620). The kibana role always
+    writes ``kibana.yml`` and the logstash role always writes ``logstash.yml``. With ``false`` the
+    kibana role still set up the certificates, the encryption keys and the password and waited for
+    Kibana, which only worked when ``kibana.yml`` held exactly the settings the role writes. Other
+    settings go into ``kibana_extra_config`` and ``logstash_extra_config``. Both roles stop while
+    the removed variable is still set, so neither role overwrites a hand-written file. With
+    ``kibana_config_backup`` (default ``true``) or ``logstash_config_backup`` set to ``true`` the
+    role keeps a copy of the old file.
+  - The variable ``kibana_extra_config`` takes a mapping instead of a string, as
+    ``elasticsearch_extra_config`` does. The kibana role writes the mapping at the end of
+    ``kibana.yml`` and stops when ``kibana_extra_config`` still holds YAML text.
+
+minor_changes:
+  - The new variable ``logstash_extra_config`` takes other ``logstash.yml`` settings as a mapping,
+    for example ``pipeline.workers`` or ``pipeline.batch.size``.

@@ -1,6 +1,6 @@
 # Ansible Role: Logstash
 
-Installs and configures [Logstash](https://www.elastic.co/products/logstash) on Linux systems. The role can manage `logstash.yml`, the log4j2 logging, the JVM heap, TLS, and the Elasticsearch writer role/user. For pipelines it can create two default pipelines, a Beats input and an Elasticsearch forwarder both using Redis, and manage your own pipelines, whose configuration can be checked out from external git repositories.
+Installs and configures [Logstash](https://www.elastic.co/products/logstash) on Linux systems. The role writes `logstash.yml` and can manage the log4j2 logging, the JVM heap, TLS, and the Elasticsearch writer role/user. For pipelines it can create two default pipelines, a Beats input and an Elasticsearch forwarder both using Redis, and manage your own pipelines, whose configuration can be checked out from external git repositories.
 
 It works with the standard Elastic Stack packages and with Elastic's OSS variant.
 
@@ -26,6 +26,26 @@ It works with the standard Elastic Stack packages and with Elastic's OSS variant
     - logstash
 ```
 
+Settings without a dedicated variable go into `logstash_extra_config`. The role writes the mapping at the end of `logstash.yml`.
+
+```yaml
+- name: Install Logstash with more settings
+  hosts: logstash
+  collections:
+    - netways.elasticstack
+  vars:
+    logstash_extra_config:
+      pipeline.workers: 4
+      pipeline.batch.size: 250
+  roles:
+    - repos
+    - logstash
+```
+
+Settings the role writes itself, such as `path.data` or `path.logs`, do not belong in `logstash_extra_config`. Logstash uses the last value when `logstash.yml` holds a key twice, so `path.data` from `logstash_extra_config` replaces the value of `logstash_config_path_data`.
+
+Queue settings in `logstash_extra_config` have no effect. The role writes `queue.type` and `queue.max_bytes` for every pipeline into `pipelines.yml`, and Logstash uses a value from `logstash.yml` only for settings that `pipelines.yml` does not set.
+
 ## Pipelines
 
 For how to configure pipelines (built-in Redis/Beats and external git repositories), see the [pipelines documentation](docs/pipelines.md).
@@ -48,7 +68,6 @@ The certificate tags only act in a full stack setup, where the collection create
 |----------|-------------|
 | `logstash_enable`<br>**Type**: `bool`<br>**Default**: `true` | Start and enable the Logstash service. |
 | `logstash_config_backup`<br>**Type**: `bool`<br>**Default**: `false` | Keep backups of every configuration file the role changes. |
-| `logstash_manage_yaml`<br>**Type**: `bool`<br>**Default**: `true` | Manage and overwrite logstash.yml. |
 | `logstash_manage_logging`<br>**Type**: `bool`<br>**Default**: `false` | Manage the log4j2 logging configuration. |
 | `logstash_heap`<br>**Type**: `str`<br>**Default**: `"1"` | JVM heap size in GB. Sets both -Xms and -Xmx via an LS_JAVA_OPTS systemd drop-in.<br><br>Elastic recommends 4-8 GB for typical ingestion and staying below 50-75% of physical memory. Keep it low when Logstash shares a host with Elasticsearch so they do not compete for memory. |
 | `logstash_plugins`<br>**Type**: `list` of `str` | List of Logstash plugins to install. Unset by default. |
@@ -56,8 +75,8 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_config_autoreload_interval`<br>**Type**: `str` | Interval between configuration reload checks (e.g. "3s"). Only used when logstash_config_autoreload is enabled. Unset by default. |
 | `logstash_config_path_data`<br>**Type**: `str`<br>**Default**: `"/var/lib/logstash"` | Logstash data directory (path.data). |
 | `logstash_config_path_logs`<br>**Type**: `str`<br>**Default**: `"/var/log/logstash"` | Logstash log directory (path.logs). |
-| `logstash_http_host`<br>**Type**: `str` | Bind address of the Logstash monitoring API (http.host). Unset by default. |
-| `logstash_http_port`<br>**Type**: `str` | Port (or port range, e.g. "9600-9700") of the monitoring API (http.port). Unset by default. |
+| `logstash_api_host`<br>**Type**: `str` | Address the Logstash monitoring API listens on (api.http.host). Unset by default. Logstash then listens on 127.0.0.1, or on all addresses when the API uses TLS and basic authentication. |
+| `logstash_api_port`<br>**Type**: `str` | Port or port range of the Logstash monitoring API, for example "9600-9700" (api.http.port). Unset by default, then Logstash uses 9600-9700. |
 | `logstash_global_ecs`<br>**Type**: `str`<br>**Choices**: `disabled`, `v1` | Set the global ECS compatibility mode (pipeline.ecs_compatibility). Unset by default. |
 | `logstash_pipeline_unsafe_shutdown`<br>**Type**: `bool` | Force Logstash to exit during shutdown even if there are in-flight events. Unset by default. |
 | `logstash_manage_pipelines`<br>**Type**: `bool`<br>**Default**: `true` | Manage pipelines.yml. |
@@ -132,6 +151,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `logstash_mermaid_logstash`<br>**Type**: `bool`<br>**Default**: `true` | Place the Mermaid syntax into /etc/logstash/pipelines.mermaid on the Logstash hosts. |
 | `logstash_mermaid_local`<br>**Type**: `bool`<br>**Default**: `false` | Place the Mermaid syntax into a temporary file on the control node. |
 | `logstash_mermaid_extra`<br>**Type**: `str` | Extra Mermaid syntax to append to the output (YAML multiline supported). Unset by default. |
+| `logstash_extra_config`<br>**Type**: `dict` | Other logstash.yml settings as a mapping, for example pipeline.workers or pipeline.batch.size. The role writes the mapping at the end of logstash.yml. Settings the role writes itself, such as path.data, do not belong in logstash_extra_config. Logstash uses the last value when logstash.yml holds a key twice, so path.data from logstash_extra_config replaces the value of logstash_config_path_data. Queue settings have no effect, because the role sets queue.type and queue.max_bytes for every pipeline in pipelines.yml. The Example section of the role README shows how to write the mapping. Unset by default. |
 | `logstash_freshstart`<br>**Type**: `dict`<br>**Default**: `{'changed': False}` | Internal state used by the role to detect a fresh install. Do not set manually. |
 
 <!-- ANSIBLE DOCSMITH MAIN END -->

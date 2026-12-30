@@ -1,5 +1,26 @@
 ---
 
+- name: Stop when logstash_manage_yaml is set
+  ansible.builtin.fail:
+    msg: >-
+      logstash_manage_yaml is removed, the role always writes logstash.yml. Add own settings with
+      logstash_extra_config and remove logstash_manage_yaml. With logstash_config_backup set to
+      true the role keeps a copy of the current file.
+  when: logstash_manage_yaml is defined
+  tags: always
+
+- name: Stop when logstash_http_host is set
+  ansible.builtin.fail:
+    msg: logstash_http_host is renamed to logstash_api_host. Use the new name.
+  when: logstash_http_host is defined
+  tags: always
+
+- name: Stop when logstash_http_port is set
+  ansible.builtin.fail:
+    msg: logstash_http_port is renamed to logstash_api_port. Use the new name.
+  when: logstash_http_port is defined
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack
@@ -202,7 +223,6 @@
     backup: "{{ logstash_config_backup }}"
   notify:
     - Restart Logstash
-  when: logstash_manage_yaml | bool
   tags:
     - configuration
     - logstash_configuration

@@ -2,7 +2,6 @@
 # defaults file for logstash
 logstash_enable: true
 logstash_config_backup: false
-logstash_manage_yaml: true
 logstash_manage_logging: false
 
 logstash_heap: "1"
@@ -13,8 +12,8 @@ logstash_config_autoreload: true
 ## logstash_config_autoreload_interval: 3s
 logstash_config_path_data: /var/lib/logstash
 logstash_config_path_logs: /var/log/logstash
-## logstash_http_host: "127.0.0.1"
-## logstash_http_port: 9600-9700
+## logstash_api_host: "127.0.0.1"
+## logstash_api_port: 9600-9700
 
 # pipeline configuration #
 logstash_manage_pipelines: true

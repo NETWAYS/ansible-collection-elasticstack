@@ -246,8 +246,12 @@ argument_specs:
       elasticsearch_extra_config:
         type: dict
         description: >-
-          Additional elasticsearch.yml settings, given as a mapping and rendered
-          as YAML into the configuration (via to_nice_yaml). Unset by default.
+          Other elasticsearch.yml settings as a mapping, for example
+          indices.memory.index_buffer_size or ingest.geoip.downloader.enabled. The role writes the
+          mapping at the end of elasticsearch.yml. Settings the role writes itself, such as
+          cluster.name, do not belong in elasticsearch_extra_config. Elasticsearch does not start
+          when elasticsearch.yml holds a key twice. The Example section of the role README shows
+          how to write the mapping. Unset by default.
 
       # ----- Internal -----
       elasticsearch_initialized_file:

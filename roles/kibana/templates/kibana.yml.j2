@@ -53,5 +53,5 @@ logging.appenders.file.strategy.max: {{ kibana_logging_rotate_keep }}
 {% endif %}
 
 {% if kibana_extra_config is defined %}
-{{ kibana_extra_config }}
+{{ kibana_extra_config | to_nice_yaml(indent=2, sort_keys=False) }}
 {% endif %}

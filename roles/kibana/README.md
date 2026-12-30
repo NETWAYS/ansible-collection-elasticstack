@@ -39,6 +39,24 @@ By default Kibana only logs to the journal, readable with `journalctl -u kibana`
 
 This writes `/var/log/kibana/kibana.log` in a human readable layout and keeps ten rotated files. Set `kibana_logging_layout` to `json` when a log shipper reads the file, and `kibana_logging_console` to `false` to stop logging to the journal as well.
 
+Settings without a dedicated variable go into `kibana_extra_config`. The role writes the mapping at the end of `kibana.yml`.
+
+```yaml
+- name: Install Kibana with more settings
+  hosts: kibana
+  collections:
+    - netways.elasticstack
+  vars:
+    kibana_extra_config:
+      server.name: kibana-prod
+      elasticsearch.requestTimeout: 60000
+  roles:
+    - repos
+    - kibana
+```
+
+Settings the role writes itself, such as `server.port` or `server.ssl.enabled`, do not belong in `kibana_extra_config`. Kibana does not start when `kibana.yml` holds a key twice.
+
 ## Tags
 
 Run only parts of the role with `--tags`:
@@ -55,7 +73,6 @@ The certificate tags only act in a full stack setup, where the collection create
 |----------|-------------|
 | `kibana_enable`<br>**Type**: `bool`<br>**Default**: `true` | Start and enable the Kibana service. |
 | `kibana_config_backup`<br>**Type**: `bool`<br>**Default**: `true` | Keep a backup of kibana.yml whenever the role changes it. |
-| `kibana_manage_yaml`<br>**Type**: `bool`<br>**Default**: `true` | Manage and overwrite kibana.yml. |
 | `kibana_elasticsearch_hosts`<br>**Type**: `list` of `str` | Elasticsearch hosts Kibana connects to. When it is not set, the role fills it with the addresses of the hosts in the inventory group named in elasticstack_elasticsearch_group_name, picked by elasticstack_address_mode and elasticstack_node_address, or with localhost if that group does not exist. |
 | `kibana_sniff_on_start`<br>**Type**: `bool`<br>**Default**: `false` | Ask Elasticsearch for the list of nodes at startup (elasticsearch.sniffOnStart). |
 | `kibana_sniff_on_connection_fault`<br>**Type**: `bool`<br>**Default**: `false` | Update the list of Elasticsearch nodes on connection fault (elasticsearch.sniffOnConnectionFault). |
@@ -79,7 +96,7 @@ The certificate tags only act in a full stack setup, where the collection create
 | `kibana_logging_rotate_size`<br>**Type**: `str`<br>**Default**: `"100mb"` | Size at which the log file is rotated. Only used when kibana_logging_rotate_policy is "size-limit". |
 | `kibana_logging_rotate_interval`<br>**Type**: `str`<br>**Default**: `"24h"` | Interval at which the log file is rotated. Only used when kibana_logging_rotate_policy is "time-interval". |
 | `kibana_logging_rotate_keep`<br>**Type**: `int`<br>**Default**: `10` | Number of rotated log files to keep (strategy max). |
-| `kibana_extra_config`<br>**Type**: `str` | Extra configuration appended verbatim to kibana.yml (YAML). Unset by default. |
+| `kibana_extra_config`<br>**Type**: `dict` | Other kibana.yml settings as a mapping, for example server.name or elasticsearch.requestTimeout. The role writes the mapping at the end of kibana.yml. Settings the role writes itself, such as server.port, do not belong in kibana_extra_config. Kibana does not start when kibana.yml holds a key twice. The Example section of the role README shows how to write the mapping. Unset by default. |
 | `kibana_freshstart`<br>**Type**: `dict`<br>**Default**: `{'changed': False}` | Internal state used by the role to detect a fresh install. Do not set manually. |
 
 <!-- ANSIBLE DOCSMITH MAIN END -->

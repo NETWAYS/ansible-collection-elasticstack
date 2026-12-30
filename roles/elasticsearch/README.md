@@ -21,6 +21,24 @@ Elasticsearch has no OSS package; with `elasticstack_variant: oss` the role stop
     - elasticsearch
 ```
 
+Settings without a dedicated variable go into `elasticsearch_extra_config`. The role writes the mapping at the end of `elasticsearch.yml`.
+
+```yaml
+- name: Install Elasticsearch with more settings
+  hosts: elasticsearch
+  collections:
+    - netways.elasticstack
+  vars:
+    elasticsearch_extra_config:
+      indices.memory.index_buffer_size: 20%
+      ingest.geoip.downloader.enabled: false
+  roles:
+    - repos
+    - elasticsearch
+```
+
+Settings the role writes itself, such as `cluster.name` or `network.host`, do not belong in `elasticsearch_extra_config`. Elasticsearch does not start when `elasticsearch.yml` holds a key twice.
+
 ## Tags
 
 Run only parts of the role with `--tags`:
@@ -66,7 +84,7 @@ Run only parts of the role with `--tags`:
 | `elasticsearch_cert_validity_period`<br>**Type**: `int`<br>**Default**: `1095` | Number of days the generated certificates are valid. |
 | `elasticsearch_cert_expiration_buffer`<br>**Type**: `int`<br>**Default**: `30` | Renew the HTTP and the transport certificate of a node when the remaining validity (in days) of one of them drops below this value. |
 | `elasticsearch_cert_will_expire_soon`<br>**Type**: `bool`<br>**Default**: `false` | Set to true to force renewal of the HTTP and the transport certificates of the nodes. Alternatively run the playbook with the renew_es_cert tag. |
-| `elasticsearch_extra_config`<br>**Type**: `dict` | Additional elasticsearch.yml settings, given as a mapping and rendered as YAML into the configuration (via to_nice_yaml). Unset by default. |
+| `elasticsearch_extra_config`<br>**Type**: `dict` | Other elasticsearch.yml settings as a mapping, for example indices.memory.index_buffer_size or ingest.geoip.downloader.enabled. The role writes the mapping at the end of elasticsearch.yml. Settings the role writes itself, such as cluster.name, do not belong in elasticsearch_extra_config. Elasticsearch does not start when elasticsearch.yml holds a key twice. The Example section of the role README shows how to write the mapping. Unset by default. |
 | `elasticsearch_initialized_file`<br>**Type**: `str`<br>**Default**: `"{{ elasticstack_initial_passwords \| default('') \| dirname }}/cluster_initialized"` | Marker file the role writes once the cluster is initialised, used to detect an existing setup. Advanced; usually left at its default. |
 | `elasticsearch_freshstart`<br>**Type**: `dict`<br>**Default**: `{'changed': False}` | Internal state used by the role to detect a fresh install. Do not set manually. |
 | `elasticsearch_freshstart_security`<br>**Type**: `dict`<br>**Default**: `{'changed': False}` | Internal state used by the role to detect a fresh security setup. Do not set manually. |

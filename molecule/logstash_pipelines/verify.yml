@@ -19,6 +19,22 @@
         stdin: Q
       changed_when: false
 
+    # converge.yml sets logstash_api_host, logstash_api_port and pipeline.batch.delay
+    - name: Check for open port tcp 9601 of the Logstash API
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 9601
+
+    - name: Read the settings of the ansible-input pipeline from the Logstash API
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9601/_node/pipelines/ansible-input
+      register: logstash_api_pipeline
+
+    - name: Assert the batch delay from logstash_extra_config
+      ansible.builtin.assert:
+        that: logstash_api_pipeline.json.pipelines['ansible-input'].batch_delay == 60
+        fail_msg: "logstash_extra_config did not reach logstash.yml"
+
     - name: Check syslog pipeline directory exists
       ansible.builtin.stat:
         path: /etc/logstash/conf.d/syslog

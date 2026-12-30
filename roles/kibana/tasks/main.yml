@@ -5,6 +5,15 @@
     msg: "Kibana has no OSS package. Set elasticstack_variant to elastic for the Kibana hosts."
   when: elasticstack_variant == "oss"
 
+- name: Stop when kibana_manage_yaml is set
+  ansible.builtin.fail:
+    msg: >-
+      kibana_manage_yaml is removed, the role always writes kibana.yml. Add own settings with
+      kibana_extra_config and remove kibana_manage_yaml. With kibana_config_backup set to true, the
+      default, the role keeps a copy of the current file.
+  when: kibana_manage_yaml is defined
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack
@@ -139,7 +148,6 @@
   no_log: "{{ elasticstack_no_log }}"
   notify:
     - Restart Kibana
-  when: kibana_manage_yaml | bool
 
 - name: Start Kibana
   ansible.builtin.service:

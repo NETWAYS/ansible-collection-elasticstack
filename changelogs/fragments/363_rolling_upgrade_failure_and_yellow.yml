@@ -1,0 +1,9 @@
+bugfixes:
+  - A failed node in the rolling upgrade or the rolling restart of Elasticsearch stopped the run
+    only on that node, and the other nodes went on
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/363). A failed node now
+    stops the run on all nodes.
+  - The rolling upgrade of Elasticsearch waited for a green cluster before every node and failed
+    when the replicas of a primary on an upgraded node had no other upgraded node to go to. During
+    an upgrade the role now also goes on at yellow when no shard is initializing or relocating, as
+    the Elastic upgrade guide describes.

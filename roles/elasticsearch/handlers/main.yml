@@ -4,8 +4,12 @@
 # Both handlers listen to "Restart Elasticsearch", _elasticsearch_rolling_restart decides which
 # one restarts the nodes
 - name: Restart Elasticsearch node by node
-  # One include per node, so the nodes restart one after the other
-  ansible.builtin.include_tasks: elasticsearch-rolling-restart.yml
+  # One include per node, so the nodes restart one after the other. A failed node stops the
+  # restart on all nodes.
+  ansible.builtin.include_tasks:
+    file: elasticsearch-rolling-restart.yml
+    apply:
+      any_errors_fatal: true
   loop: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:
     - item == inventory_hostname

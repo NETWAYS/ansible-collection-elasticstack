@@ -12,39 +12,13 @@
       }}
   tags: always
 
-- name: Install Auditbeat - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ beats_auditbeat_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  notify:
-    - Set up Auditbeat
-    - Restart Auditbeat
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Install Auditbeat - rpm - standalone
+- name: Install Auditbeat
   ansible.builtin.package:
     name: "{{ beats_auditbeat_package }}"
     state: present
   notify:
     - Set up Auditbeat
     - Restart Auditbeat
-  when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-
-- name: Install Auditbeat - deb
-  ansible.builtin.package:
-    name: "{{ beats_auditbeat_package }}"
-    state: present
-  notify:
-    - Set up Auditbeat
-    - Restart Auditbeat
-  when:
-    - ansible_os_family == "Debian"
 
 - name: Configure Auditbeat
   ansible.builtin.template:

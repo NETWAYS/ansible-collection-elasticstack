@@ -174,34 +174,11 @@
     - _elasticsearch_upgrade_pending | bool
     - __elasticsearch_master.content | default('') | trim == elasticsearch_nodename
 
-- name: Install Elasticsearch - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ elasticsearch_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-    # fresh install only, an upgrade goes through elasticsearch-rolling-upgrade.yml
-    - "'elasticsearch' not in ansible_facts.packages"
-
-- name: Install Elasticsearch - rpm - standalone
+- name: Install Elasticsearch
   ansible.builtin.package:
     name: "{{ elasticsearch_package }}"
     state: present
   when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-    # fresh install only, an upgrade goes through elasticsearch-rolling-upgrade.yml
-    - "'elasticsearch' not in ansible_facts.packages"
-
-- name: Install Elasticsearch - deb
-  ansible.builtin.package:
-    name: "{{ elasticsearch_package }}"
-    state: present
-  when:
-    - ansible_os_family == "Debian"
     # fresh install only, an upgrade goes through elasticsearch-rolling-upgrade.yml
     - "'elasticsearch' not in ansible_facts.packages"
 

@@ -33,13 +33,10 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v7
+      - name: Set up ansible-core
+        uses: ./.github/actions/setup-ansible
         with:
-          python-version: "3.11"
-
-      - name: Install ansible-core
-        run: pip install ansible-core
+          ansible-core: oldest
 
       - name: Show the version that will be published
         run: grep '^version:' galaxy.yml

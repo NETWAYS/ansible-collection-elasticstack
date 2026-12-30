@@ -19,6 +19,8 @@ on:
       - 'tests/**'
       - 'molecule/plugins/**'
       - '.github/workflows/test_plugins.yml'
+      - '.github/ansible-versions.json'
+      - '.github/actions/setup-ansible/**'
 
 # Cancel outdated pipeline runs when a new push occurs in the pull request and a new pipeline starts.
 concurrency:
@@ -26,10 +28,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  sanity_core_2_18_2_19:
+  versions:
     # For non-PR events (workflow_dispatch, merge_group, schedule, push, etc.), github.event.pull_request.draft is null.
     # GitHub Actions coerces null == false to true (null → 0, false → 0), so the job runs for all non-draft events.
     if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    outputs:
+      ansible_core: ${{ steps.read.outputs.ansible_core }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Read the ansible-core releases
+        id: read
+        run: echo "ansible_core=$(jq -c '[.[].ansible_core]' .github/ansible-versions.json)" >> "$GITHUB_OUTPUT"
+
+  sanity:
+    needs: versions
     runs-on: ubuntu-latest
     env:
       COLLECTION_NAMESPACE: netways
@@ -37,88 +52,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python_version:
-          - "3.11"
-          - "3.12"
-          - "3.13"
-        ansible_version:
-          - "ansible-core>=2.18,<2.19" #Correspond ansible>=11.0,<12.0
-          - "ansible-core>=2.19,<2.20" #Correspond ansible>=12.0,<13.0
+        ansible_core: ${{ fromJSON(needs.versions.outputs.ansible_core) }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Set up Python ${{ matrix.python_version }}
-        uses: actions/setup-python@v7
+      - name: Set up ansible-core
+        uses: ./.github/actions/setup-ansible
         with:
-          python-version: ${{ matrix.python_version }}
-
-      - name: Install Ansible
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install "${{ matrix.ansible_version }}"
+          ansible-core: ${{ matrix.ansible_core }}
 
       - name: Install collection
         run: |
           mkdir -p ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE
           cp -a ../ansible-collection-$COLLECTION_NAME ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE/$COLLECTION_NAME
 
+      # The default container also has the Pythons of the target hosts, such as 3.9 on EL 9
       - name: Run sanity tests
         run: |
           cd ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE/$COLLECTION_NAME
-          ansible-test sanity --python "${{ matrix.python_version }}" -v
-        env:
-          PY_COLORS: '1'
-          ANSIBLE_FORCE_COLOR: '1'
-
-  sanity_core_2_20:
-    # For non-PR events (workflow_dispatch, merge_group, schedule, push, etc.), github.event.pull_request.draft is null.
-    # GitHub Actions coerces null == false to true (null → 0, false → 0), so the job runs for all non-draft events.
-    if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    env:
-      COLLECTION_NAMESPACE: netways
-      COLLECTION_NAME: elasticstack
-    strategy:
-      fail-fast: false
-      matrix:
-        python_version:
-          - "3.12"
-          - "3.13"
-          - "3.14"
-        ansible_version:
-          - "ansible-core>=2.20,<2.21" #Correspond ansible>=13.0,<14.0
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v7
-
-      - name: Set up Python ${{ matrix.python_version }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python_version }}
-
-      - name: Install Ansible
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install "${{ matrix.ansible_version }}"
-
-      - name: Install collection
-        run: |
-          mkdir -p ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE
-          cp -a ../ansible-collection-$COLLECTION_NAME ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE/$COLLECTION_NAME
-
-      - name: Run sanity tests
-        run: |
-          cd ~/.ansible/collections/ansible_collections/$COLLECTION_NAMESPACE/$COLLECTION_NAME
-          ansible-test sanity --python "${{ matrix.python_version }}" -v
+          ansible-test sanity --docker default -v
         env:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'
 
   unit_tests:
-    needs:
-      - sanity_core_2_18_2_19
-      - sanity_core_2_20
+    # For non-PR events (workflow_dispatch, merge_group, schedule, push, etc.), github.event.pull_request.draft is null.
+    # GitHub Actions coerces null == false to true (null → 0, false → 0), so the job runs for all non-draft events.
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     env:
       COLLECTION_NAMESPACE: netways
@@ -129,15 +90,10 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v7
+      - name: Set up ansible-core
+        uses: ./.github/actions/setup-ansible
         with:
-          python-version: 3.11
-
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install "ansible-core>=2.19,<2.20"
+          ansible-core: oldest
 
       - name: Install collection
         run: |
@@ -178,18 +134,11 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v7
+      - name: Set up ansible-core
+        uses: ./.github/actions/setup-ansible
         with:
-          python-version: "3.11"
-          cache: 'pip'
-          cache-dependency-path: requirements-test.txt
-
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install "ansible-core>=2.19,<2.20"
-          python3 -m pip install -r requirements-test.txt
+          ansible-core: oldest
+          requirements: requirements-test.txt
 
       - name: Get latest Elasticsearch release
         id: elastic-version
@@ -263,16 +212,13 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v7
+      - name: Set up ansible-core
+        uses: ./.github/actions/setup-ansible
         with:
-          python-version: 3.11
+          ansible-core: oldest
 
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install "ansible-core>=2.19,<2.20"
-          python3 -m pip install "cryptography==${{ matrix.python_cryptography_version }}"
+      - name: Install cryptography ${{ matrix.python_cryptography_version }}
+        run: python3 -m pip install "cryptography==${{ matrix.python_cryptography_version }}"
 
       - name: Install collection
         run: |

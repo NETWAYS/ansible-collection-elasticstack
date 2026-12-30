@@ -39,7 +39,6 @@ The role runs automatically the first time any component role is applied to a ho
 | `elasticstack_kibana_host`<br>**Type**: `str`<br>**Default**: `"{{ ansible_fqdn }}"` | Host name Kibana publishes itself under (server.publicBaseUrl). Defaults to the fully qualified domain name of the Kibana host. Set it when users reach Kibana under a different name, for example behind a reverse proxy or a load balancer. |
 | `elasticstack_kibana_port`<br>**Type**: `int`<br>**Default**: `5601` | Port Kibana listens on (server.port). The roles also use it for the public base URL of Kibana, to wait for Kibana and for the Kibana URL of the Beats. Kibana runs as the user kibana, which cannot open ports below 1024 without extra rights. |
 | `elasticstack_beats_port`<br>**Type**: `int`<br>**Default**: `5044` | Port of the Logstash Beats input that the Beats ship to. |
-| `elasticstack_enable_repos`<br>**Type**: `bool`<br>**Default**: `true` | Configure the Elastic package repositories (see the repos role). |
 | `elasticstack_repo_url`<br>**Type**: `str`<br>**Default**: `"https://artifacts.elastic.co/packages"` | Base URL of the Elastic package repositories. |
 | `elasticstack_repo_key`<br>**Type**: `str`<br>**Default**: `"https://artifacts.elastic.co/GPG-KEY-elasticsearch"` | URL of the Elastic repository signing (GPG) key. |
 | `elasticstack_rpm_workaround`<br>**Type**: `bool`<br>**Default**: `false` | Enable a workaround for importing the repository GPG key on RPM-based systems. |

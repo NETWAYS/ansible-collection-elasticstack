@@ -62,23 +62,11 @@
     state: stopped
 
 # Only during an upgrade, see elasticsearch-rolling-upgrade.yml
-- name: Update Elasticsearch - rpm with managed repositories
-  ansible.builtin.package:
-    name: "{{ elasticsearch_package }}"
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  when:
-    - _elasticsearch_rolling_upgrade | default(false) | bool
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Update Elasticsearch - deb or unmanaged repositories rpm
+- name: Update Elasticsearch
   ansible.builtin.package:
     name: "{{ elasticsearch_package }}"
   when:
     - _elasticsearch_rolling_upgrade | default(false) | bool
-    - ansible_os_family == "Debian" or
-      not elasticstack_full_stack | bool
 
 # daemon_reload reads a changed systemd unit, for example from a package update
 - name: Start elasticsearch

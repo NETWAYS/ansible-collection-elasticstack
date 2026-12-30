@@ -5,49 +5,19 @@
     name: elasticsearch
   register: elasticsearch_running
 
-- name: Update stopped services right away
+- name: Update stopped Elasticsearch right away
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
   when:
     - elasticsearch_running.status.ActiveState == "inactive"
-  block:
-    - name: Update stopped Elasticsearch - rpm with managed repositories
-      ansible.builtin.package:
-        name: "{{ elasticsearch_package }}"
-        enablerepo:
-          - 'elastic-{{ elasticstack_release }}.x'
-      when:
-        - ansible_os_family == "RedHat"
-        - elasticstack_full_stack | bool
-
-    - name: Update stopped Elasticsearch - deb or unmanaged repositories rpm
-      ansible.builtin.package:
-        name: "{{ elasticsearch_package }}"
-      when:
-        - ansible_os_family == "Debian" or
-          not elasticstack_full_stack | bool
 
 - name: Update single instances without extra caution
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+  notify:
+    - Restart Elasticsearch
   when:
     - groups[elasticstack_elasticsearch_group_name] | length == 1
-  block:
-    - name: Update single instances without extra caution - deb or unmanaged repositories rpm
-      ansible.builtin.package:
-        name: "{{ elasticsearch_package }}"
-      when:
-        - ansible_os_family == "Debian" or
-          not elasticstack_full_stack | bool
-      notify:
-        - Restart Elasticsearch
-
-    - name: Update single instances without extra caution - rpm with managed repositories
-      ansible.builtin.package:
-        name: "{{ elasticsearch_package }}"
-        enablerepo:
-          - 'elastic-{{ elasticstack_release }}.x'
-      when:
-        - ansible_os_family == "RedHat"
-        - elasticstack_full_stack | bool
-      notify:
-        - Restart Elasticsearch
 
 
 - name: Be careful about upgrade when Elasticsearch is running

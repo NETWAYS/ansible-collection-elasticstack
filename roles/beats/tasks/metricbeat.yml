@@ -12,39 +12,13 @@
       }}
   tags: always
 
-- name: Install Metricbeat - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ beats_metricbeat_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  notify:
-    - Set up Metricbeat
-    - Restart Metricbeat
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Install Metricbeat - rpm - standalone
+- name: Install Metricbeat
   ansible.builtin.package:
     name: "{{ beats_metricbeat_package }}"
     state: present
   notify:
     - Set up Metricbeat
     - Restart Metricbeat
-  when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-
-- name: Install Metricbeat - deb
-  ansible.builtin.package:
-    name: "{{ beats_metricbeat_package }}"
-    state: present
-  notify:
-    - Set up Metricbeat
-    - Restart Metricbeat
-  when:
-    - ansible_os_family == "Debian"
 
 - name: Configure Metricbeat
   ansible.builtin.template:

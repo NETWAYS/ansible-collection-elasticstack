@@ -61,36 +61,12 @@
       replace(' ', '') }}
   tags: always
 
-- name: Install Kibana - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ kibana_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  notify:
-    - Restart Kibana
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Install Kibana - rpm - standalone
+- name: Install Kibana
   ansible.builtin.package:
     name: "{{ kibana_package }}"
     state: present
   notify:
     - Restart Kibana
-  when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-
-- name: Install Kibana - deb
-  ansible.builtin.package:
-    name: "{{ kibana_package }}"
-    state: present
-  notify:
-    - Restart Kibana
-  when:
-    - ansible_os_family == "Debian"
 
 - name: Import certificate tasks
   ansible.builtin.import_tasks: kibana_manage_certificates.yml

@@ -160,8 +160,34 @@
     - _elasticsearch_upgrade_pending | bool
     - groups[elasticstack_elasticsearch_group_name] | length > 1
 
+# The rolling upgrade installs the new package on the stopped node. Every node downloads the
+# package first, and a failed download stops the upgrade on all nodes before a node stops.
+- name: Download the Elasticsearch package before the rolling upgrade - rpm
+  ansible.builtin.package:
+    name: "{{ elasticsearch_package }}"
+    download_only: true
+  any_errors_fatal: true
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
+    - ansible_os_family == "RedHat"
+
+# The apt module has no download-only mode
+- name: Download the Elasticsearch package before the rolling upgrade - deb
+  ansible.builtin.command: apt-get install --download-only --yes {{ elasticsearch_package }}  # noqa: command-instead-of-module
+  changed_when: false
+  any_errors_fatal: true
+  when:
+    - _elasticsearch_upgrade_pending | bool
+    - groups[elasticstack_elasticsearch_group_name] | length > 1
+    - ansible_os_family == "Debian"
+
+# A failed node stops the upgrade on all nodes, so no further node goes down
 - name: Update not elected master if needed
-  ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
+  ansible.builtin.include_tasks:
+    file: elasticsearch-rolling-upgrade.yml
+    apply:
+      any_errors_fatal: true
   with_items: "{{ groups[elasticstack_elasticsearch_group_name] }}"
   when:
     - "hostvars[item].inventory_hostname == inventory_hostname"
@@ -169,7 +195,10 @@
     - __elasticsearch_master.content | default('') | trim != elasticsearch_nodename
 
 - name: Update the elected master
-  ansible.builtin.include_tasks: elasticsearch-rolling-upgrade.yml
+  ansible.builtin.include_tasks:
+    file: elasticsearch-rolling-upgrade.yml
+    apply:
+      any_errors_fatal: true
   when:
     - _elasticsearch_upgrade_pending | bool
     - __elasticsearch_master.content | default('') | trim == elasticsearch_nodename

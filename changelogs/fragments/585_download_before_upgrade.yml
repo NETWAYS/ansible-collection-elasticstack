@@ -1,0 +1,6 @@
+bugfixes:
+  - The rolling upgrade of Elasticsearch downloaded the new package only after a node had stopped,
+    so a failed download left the node stopped while the upgrade went on with the next node
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/585). Every RedHat and
+    Debian node now downloads the package before the first node stops, and a failed download stops
+    the upgrade on all nodes.

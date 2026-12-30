@@ -17,8 +17,10 @@
   delay: 30
 
 # A node goes down only after the previous one has fully recovered, otherwise a shard can lose
-# its last active copy
-- name: Wait for cluster health to return to green
+# its last active copy. During an upgrade the replicas of a primary on an upgraded node cannot go
+# to a node with the old version, and the cluster stays yellow until more nodes are upgraded. The
+# Elastic upgrade guide allows going on when no shard is initializing or relocating.
+- name: Wait for the cluster to finish the shard allocation
   ansible.builtin.uri:
     url: "https://{{ elasticsearch_api_host }}:{{ elasticstack_elasticsearch_http_port }}/_cluster/health"
     method: GET
@@ -26,7 +28,12 @@
     password: "{{ __elasticstack_password }}"
     validate_certs: no
   register: __elasticsearch_health
-  until: __elasticsearch_health.json.status | default('') == 'green'
+  until: >-
+    __elasticsearch_health.json.status | default('') == 'green'
+    or (_elasticsearch_rolling_upgrade | default(false) | bool
+    and __elasticsearch_health.json.status | default('') == 'yellow'
+    and __elasticsearch_health.json.initializing_shards | default(1) == 0
+    and __elasticsearch_health.json.relocating_shards | default(1) == 0)
   retries: 50
   delay: 30
 

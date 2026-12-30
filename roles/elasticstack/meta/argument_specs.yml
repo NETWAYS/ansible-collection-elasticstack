@@ -135,11 +135,6 @@ argument_specs:
         description: Port of the Logstash Beats input that the Beats ship to.
 
       # ----- Package repositories -----
-      elasticstack_enable_repos:
-        type: bool
-        default: true
-        description: Configure the Elastic package repositories (see the repos role).
-
       elasticstack_repo_url:
         type: str
         default: https://artifacts.elastic.co/packages

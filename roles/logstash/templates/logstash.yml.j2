@@ -4,15 +4,18 @@ config.reload.automatic: {{ logstash_config_autoreload | lower }}
 config.reload.interval: {{ logstash_config_autoreload_interval }}
 {% endif %}
 path.logs: {{ logstash_config_path_logs }}
-{% if logstash_http_host is defined %}
-http.host: {{ logstash_http_host }}
-{% if logstash_http_port is defined %}
-http.port: {{ logstash_http_port }}
+{% if logstash_api_host is defined %}
+api.http.host: {{ logstash_api_host }}
 {% endif %}
+{% if logstash_api_port is defined %}
+api.http.port: {{ logstash_api_port }}
 {% endif %}
 {% if logstash_global_ecs is defined %}
 pipeline.ecs_compatibility: {{ logstash_global_ecs }}
 {% endif %}
 {% if logstash_pipeline_unsafe_shutdown is defined %}
 pipeline.unsafe_shutdown: {{ logstash_pipeline_unsafe_shutdown }}
+{% endif %}
+{% if logstash_extra_config is defined %}
+{{ logstash_extra_config | to_nice_yaml(indent=2, sort_keys=False) }}
 {% endif %}

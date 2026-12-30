@@ -1,0 +1,15 @@
+breaking_changes:
+  - The roles install and update the packages without ``enablerepo`` and with one task on all
+    platforms, also when ``elasticstack_full_stack`` is ``true``
+    (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/507). The packages come
+    from the repositories enabled on the host, so repositories from Red Hat Satellite or a mirror
+    with other names work as well.
+  - The variable ``elasticstack_enable_repos`` is removed. The repos role always writes the Elastic
+    repository enabled and stops while ``elasticstack_enable_repos`` is still set, because nothing
+    enables a disabled repository for the installation any more. A system update then also updates
+    the Elastic packages, unless the package manager holds them. Hosts that take the packages from
+    another repository leave out the repos role.
+
+minor_changes:
+  - The install tasks have no platform condition any more, so the roles also install the packages
+    on SUSE hosts.

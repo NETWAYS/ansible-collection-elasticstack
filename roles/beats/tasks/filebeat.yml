@@ -11,39 +11,13 @@
       replace(' ', '') }}
   tags: always
 
-- name: Install Filebeat - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ beats_filebeat_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  notify:
-    - Set up Filebeat
-    - Restart Filebeat
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Install Filebeat - rpm - standalone
+- name: Install Filebeat
   ansible.builtin.package:
     name: "{{ beats_filebeat_package }}"
     state: present
   notify:
     - Set up Filebeat
     - Restart Filebeat
-  when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-
-- name: Install Filebeat - deb
-  ansible.builtin.package:
-    name: "{{ beats_filebeat_package }}"
-    state: present
-  notify:
-    - Set up Filebeat
-    - Restart Filebeat
-  when:
-    - ansible_os_family == "Debian"
 
 - name: Configure Filebeat
   ansible.builtin.template:

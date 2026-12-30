@@ -13,8 +13,8 @@ argument_specs:
     description:
       - Installs and configures Kibana on Linux systems.
       - >-
-        Can manage kibana.yml, the connection to Elasticsearch, TLS for the
-        Kibana server, and the X-Pack security certificates.
+        Writes kibana.yml and can manage the connection to Elasticsearch, TLS
+        for the Kibana server, and the X-Pack security certificates.
     author:
       - NETWAYS GmbH
 
@@ -30,11 +30,6 @@ argument_specs:
         type: bool
         default: true
         description: Keep a backup of kibana.yml whenever the role changes it.
-
-      kibana_manage_yaml:
-        type: bool
-        default: true
-        description: Manage and overwrite kibana.yml.
 
       # ----- Elasticsearch connection -----
       kibana_elasticsearch_hosts:
@@ -223,10 +218,13 @@ argument_specs:
 
       # ----- Extra configuration -----
       kibana_extra_config:
-        type: str
+        type: dict
         description: >-
-          Extra configuration appended verbatim to kibana.yml (YAML). Unset by
-          default.
+          Other kibana.yml settings as a mapping, for example server.name or
+          elasticsearch.requestTimeout. The role writes the mapping at the end of kibana.yml.
+          Settings the role writes itself, such as server.port, do not belong in
+          kibana_extra_config. Kibana does not start when kibana.yml holds a key twice. The Example
+          section of the role README shows how to write the mapping. Unset by default.
 
       # ----- Internal -----
       kibana_freshstart:

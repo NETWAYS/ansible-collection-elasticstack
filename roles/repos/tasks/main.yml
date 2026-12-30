@@ -1,5 +1,14 @@
 ---
 
+- name: Stop when elasticstack_enable_repos is set
+  ansible.builtin.fail:
+    msg: >-
+      elasticstack_enable_repos is removed, the repos role always writes the Elastic repository
+      enabled. Remove elasticstack_enable_repos. When the packages come from another repository, for
+      example Red Hat Satellite or a mirror, leave out the repos role.
+  when: elasticstack_enable_repos is defined
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack

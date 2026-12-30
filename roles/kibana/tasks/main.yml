@@ -5,6 +5,15 @@
     msg: "Kibana has no OSS package. Set elasticstack_variant to elastic for the Kibana hosts."
   when: elasticstack_variant == "oss"
 
+- name: Stop when kibana_manage_yaml is set
+  ansible.builtin.fail:
+    msg: >-
+      kibana_manage_yaml is removed, the role always writes kibana.yml. Add own settings with
+      kibana_extra_config and remove kibana_manage_yaml. With kibana_config_backup set to true, the
+      default, the role keeps a copy of the current file.
+  when: kibana_manage_yaml is defined
+  tags: always
+
 - name: Include global role
   ansible.builtin.import_role:
     name: netways.elasticstack.elasticstack
@@ -52,36 +61,12 @@
       replace(' ', '') }}
   tags: always
 
-- name: Install Kibana - rpm - full stack
-  ansible.builtin.package:
-    name: "{{ kibana_package }}"
-    state: present
-    enablerepo:
-      - 'elastic-{{ elasticstack_release }}.x'
-  notify:
-    - Restart Kibana
-  when:
-    - ansible_os_family == "RedHat"
-    - elasticstack_full_stack | bool
-
-- name: Install Kibana - rpm - standalone
+- name: Install Kibana
   ansible.builtin.package:
     name: "{{ kibana_package }}"
     state: present
   notify:
     - Restart Kibana
-  when:
-    - ansible_os_family == "RedHat"
-    - not elasticstack_full_stack | bool
-
-- name: Install Kibana - deb
-  ansible.builtin.package:
-    name: "{{ kibana_package }}"
-    state: present
-  notify:
-    - Restart Kibana
-  when:
-    - ansible_os_family == "Debian"
 
 - name: Import certificate tasks
   ansible.builtin.import_tasks: kibana_manage_certificates.yml
@@ -139,7 +124,6 @@
   no_log: "{{ elasticstack_no_log }}"
   notify:
     - Restart Kibana
-  when: kibana_manage_yaml | bool
 
 - name: Start Kibana
   ansible.builtin.service:

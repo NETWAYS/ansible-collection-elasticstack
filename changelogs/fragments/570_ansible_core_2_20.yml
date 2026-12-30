@@ -1,0 +1,10 @@
+breaking_changes:
+  - The collection requires ansible-core 2.20 or newer and Python 3.12 or newer on the control
+    node (https://github.com/NETWAYS/ansible-collection-elasticstack/issues/570). Before, the
+    minimum was ansible-core 2.18 with Python 3.11.
+
+trivial:
+  - CI runs the full stack and the certificate renewal tests with the newest supported
+    ansible-core release, the sanity tests with every supported release and the lint, the single
+    role tests and the plugin tests with the oldest one. The releases are set in
+    ``.github/ansible-versions.json``.

@@ -8,7 +8,6 @@ description: This collection installs and configures components from the Elastic
 # Mutually exclusive with license_file. SPDX identifier, GPL-3.0 is deprecated.
 license:
   - GPL-3.0-or-later
-# min_ansible_version: "2.18"  # max supported: 2.20 (commented out for schema compliance)
 tags:
   - elastic
   - elasticsearch
@@ -42,4 +41,4 @@ build_ignore:
   - __pycache__
   - 'venv*'
   - '*.tar.gz'
-# Minimum Ansible version is declared in meta/runtime.yml (requires_ansible). Maximum tested: 2.20
+# Minimum Ansible version is declared in meta/runtime.yml (requires_ansible).

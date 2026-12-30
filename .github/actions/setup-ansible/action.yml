@@ -1,0 +1,50 @@
+---
+# The first entry of .github/ansible-versions.json is the oldest supported release and has to
+# match requires_ansible in meta/runtime.yml, the last entry is the newest release.
+name: Set up ansible-core
+description: Installs Python and one ansible-core release from .github/ansible-versions.json
+inputs:
+  ansible-core:
+    description: oldest, newest or a release from .github/ansible-versions.json such as 2.21
+    required: true
+  requirements:
+    description: Requirements file that pip installs together with ansible-core
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Pick the release and its Python
+      id: pick
+      shell: bash
+      env:
+        WANTED: ${{ inputs.ansible-core }}
+      run: |
+        entry=$(jq -c --arg want "$WANTED" '
+          if $want == "oldest" then .[0]
+          elif $want == "newest" then .[-1]
+          else .[] | select(.ansible_core == $want)
+          end' "$GITHUB_ACTION_PATH/../../ansible-versions.json")
+        if [ -z "$entry" ] || [ "$entry" = "null" ]; then
+          echo "::error::ansible-core '$WANTED' is neither oldest, newest nor a release in .github/ansible-versions.json"
+          exit 1
+        fi
+        echo "core=$(jq -r .ansible_core <<< "$entry")" >> "$GITHUB_OUTPUT"
+        echo "python=$(jq -r .python <<< "$entry")" >> "$GITHUB_OUTPUT"
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ steps.pick.outputs.python }}
+        cache: ${{ inputs.requirements != '' && 'pip' || '' }}
+        cache-dependency-path: ${{ inputs.requirements }}
+
+    # One pip call, so that a requirement cannot replace the pinned ansible-core
+    - name: Install ansible-core
+      shell: bash
+      env:
+        CORE: ${{ steps.pick.outputs.core }}
+        REQUIREMENTS: ${{ inputs.requirements }}
+      run: |
+        python3 -m pip install --upgrade pip
+        python3 -m pip install "ansible-core==${CORE}.*" ${REQUIREMENTS:+-r "$REQUIREMENTS"}

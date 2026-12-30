@@ -6,12 +6,12 @@ Every role can be used on its own or together with the others. Running a single 
 
 ## Tested with Ansible
 
-The minimum required version is declared in [meta/runtime.yml](meta/runtime.yml) and enforced by `ansible-galaxy` on install.
+The minimum required version is declared in [meta/runtime.yml](meta/runtime.yml).
 
 | | |
 |---|---|
-| ansible-core | `>= 2.18` |
-| Python on the control node | `>= 3.11` |
+| ansible-core | `>= 2.20` |
+| Python on the control node | `>= 3.12` |
 | Python on the target hosts | `>= 3.9` |
 | Elastic Stack | release 8 |
 
